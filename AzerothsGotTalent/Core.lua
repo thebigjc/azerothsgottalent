@@ -1,6 +1,6 @@
 local ADDON_NAME, addon = ...
 
-local PRINT_PREFIX = "|cff00ccff[ATT]|r "
+local PRINT_PREFIX = "|cff00ccff[AGT]|r "
 local talentsReady = false
 
 local function DebugPrint(...)
