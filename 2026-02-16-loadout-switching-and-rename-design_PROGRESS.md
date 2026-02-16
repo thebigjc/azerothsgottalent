@@ -58,7 +58,7 @@ IN_PROGRESS
 - [x] Task 3: Rename references in Settings.lua — `ADDON_NAME`, all `AzerothsTopTalentDB` → `AzerothsGotTalentDB`, all `AzerothsTopTalentCharDB` → `AzerothsGotTalentCharDB`, slash command `/att` → `/agt`, `SLASH_AZEROTHSTOPTALENT1` → `SLASH_AZEROTHSGOTTALENT1`, `SlashCmdList["AZEROTHSTOPTALENT"]` → `SlashCmdList["AZEROTHSGOTTALENT"]`, all `[ATT]` → `[AGT]` print prefixes
 - [x] Task 4: Rename references in Core.lua — `PRINT_PREFIX` from `[ATT]` to `[AGT]`
 - [x] Task 5: Rename references in PromptUI.lua — `ATT_SWITCH_TALENTS` → `AGT_SWITCH_TALENTS`, `ATT_GENERAL_CHOICE` → `AGT_GENERAL_CHOICE`
-- [ ] Task 6: Update `data_pipeline/config.py` — change `"AzerothsTopTalent"` to `"AzerothsGotTalent"` in `_default_output_path()`
+- [x] Task 6: Update `data_pipeline/config.py` — change `"AzerothsTopTalent"` to `"AzerothsGotTalent"` in `_default_output_path()`
 - [ ] Task 7: Update documentation — CLAUDE.md, README.md, ROADMAP.md (all AzerothsTopTalent → AzerothsGotTalent, ATT → AGT, /att → /agt references)
 - [ ] Task 8: Verify rename — run `grep -r "AzerothsTopTalent\|AZEROTHSTOPTALENT\|\[ATT\]\|/att " .` across repo (excluding .venv, .git, plan docs, PROGRESS files) to confirm no stale references remain
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 5: Renamed popup dialog names in PromptUI.lua from `ATT_SWITCH_TALENTS` → `AGT_SWITCH_TALENTS` and `ATT_GENERAL_CHOICE` → `AGT_GENERAL_CHOICE`. Syntax verified with luac -p.
+- Task 6: Updated `data_pipeline/config.py` output path from `AzerothsTopTalent` to `AzerothsGotTalent` in `_default_output_path()`. Verified no other stale references in data_pipeline/.
 
 ## Notes
 
