@@ -14,12 +14,20 @@ local function GetSpecLabel(specID)
     return (specName or "Unknown") .. " " .. (className or "Unknown")
 end
 
-local function LookupTalentData(specID, contentType)
+local function LookupGeneralBuild(specID, contentType)
     local specData = addon.TalentData[specID]
-    if not specData then
+    if not specData or not specData.general then
         return nil
     end
-    return specData[contentType]
+    return specData.general[contentType]
+end
+
+local function LookupEncounterBuild(specID, encounterID)
+    local specData = addon.TalentData[specID]
+    if not specData or not specData.encounters then
+        return nil
+    end
+    return specData.encounters[encounterID]
 end
 
 local function OnContentDetected(contentType, specID)
@@ -38,7 +46,7 @@ local function OnContentDetected(contentType, specID)
         return
     end
 
-    local buildData = LookupTalentData(specID, contentType)
+    local buildData = LookupGeneralBuild(specID, contentType)
     if not buildData or not buildData.talentCode or buildData.talentCode == "" then
         DebugPrint("No talent data for specID %d / %s", specID, contentType)
         return
@@ -76,7 +84,7 @@ end
 function addon:OnTalentApplySuccess(contentType)
     local specID = GetSpecializationInfo(GetSpecialization() or 0)
     if specID and contentType then
-        local buildData = LookupTalentData(specID, contentType)
+        local buildData = LookupGeneralBuild(specID, contentType)
         if buildData then
             self:SetLastApplied(specID, contentType, buildData.talentCode)
         end

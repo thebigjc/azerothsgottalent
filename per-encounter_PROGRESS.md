@@ -100,7 +100,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
 - [x] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
 - [x] Task 2.2d: Update `ShowTalentPrompt` to accept encounter-specific context for display text (e.g., "Switch to Plexus Sentinel talents?").
-- [ ] Task 2.3a: Replace `LookupTalentData` in `Core.lua` with `LookupGeneralBuild(specID, contentType)` → `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` → `addon.TalentData[specID].encounters[encounterID]`.
+- [x] Task 2.3a: Replace `LookupTalentData` in `Core.lua` with `LookupGeneralBuild(specID, contentType)` → `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` → `addon.TalentData[specID].encounters[encounterID]`.
 - [ ] Task 2.3b: Replace `OnContentDetected` with 3-way dispatch: `general_choice` → `HandleGeneralChoice`, encounterID present → `HandleEncounterBuild` (with fallback to general), else → `HandleGeneralBuild`.
 - [ ] Task 2.3c: Implement suppression keys: `specID:general_choice`, `specID:encounter:ENCOUNTER_ID`, `specID:raid`, `specID:mythicplus`.
 - [ ] Task 2.3d: Update `OnTalentApplySuccess` to use new lookup functions (`LookupGeneralBuild`/`LookupEncounterBuild`).
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.2d: Added optional `encounterName` parameter to `ShowTalentPrompt` in PromptUI.lua. When provided (e.g., "Plexus Sentinel"), it overrides the generic content type label ("Raid"/"Mythic+") in the popup text. Existing call site passes nil, preserving current behavior. Task 2.3b will use this when calling from `HandleEncounterBuild`.
+- Task 2.3a: Replaced `LookupTalentData` with two new functions in Core.lua: `LookupGeneralBuild(specID, contentType)` navigates `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` navigates `addon.TalentData[specID].encounters[encounterID]`. Updated both call sites (OnContentDetected and OnTalentApplySuccess) to use `LookupGeneralBuild`. Lua syntax check passes.
 
 ## Notes
 
