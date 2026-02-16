@@ -216,6 +216,7 @@ coreFrame:SetScript("OnEvent", function(self, event, ...)
             C_Timer.After(1, function()
                 local specID = GetSpecializationInfo(GetSpecialization() or 0)
                 if specID then
+                    addon:EnsureLoadouts(specID)
                     OnContentDetected("general_choice", specID, nil)
                 end
             end)
