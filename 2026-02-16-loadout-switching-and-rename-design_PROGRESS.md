@@ -85,7 +85,7 @@ IN_PROGRESS
 
 ### Phase 5: PromptUI.lua — Route through loadout switching
 
-- [ ] Task 21: Update `ApplyBuildSafe()` to use the new loadout-based `ApplyTalentString()` (which internally tries loadout first, falls back to direct). This may require minimal changes if Task 16 wraps correctly.
+- [x] Task 21: Update `ApplyBuildSafe()` to use the new loadout-based `ApplyTalentString()` (which internally tries loadout first, falls back to direct). This may require minimal changes if Task 16 wraps correctly.
 
 ### Phase 6: Verification
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 20: Moved `EnsureLoadouts(specID)` call into `OnContentDetected` for the `general_choice` content type. This ensures loadouts are created for the current spec both on login (via TRAIT_CONFIG_LIST_UPDATED → general_choice) and on spec change (via ACTIVE_PLAYER_SPECIALIZATION_CHANGED → general_choice). Removed the redundant explicit call in the login path since `OnContentDetected` now handles it. Passed `luac -p` syntax check.
+- Task 21: Verified no code changes needed — `ApplyBuildSafe()` in PromptUI.lua already calls `addon:ApplyTalentString()` (line 14), which is the loadout-based wrapper from Task 16. The wrapper tries `SwitchToLoadout()` first and falls back to `ApplyTalentStringDirect()`. The combat queue handler (line 144) also correctly calls `addon:ApplyTalentString()`. Task 16 wrapped correctly, as the task description anticipated.
 
 ## Notes
 
