@@ -248,3 +248,134 @@ function addon:GetSpecIDFromTalentString(importString)
 
     return header.specID
 end
+
+-- ExportStream: reverse of ImportStream — packs bits into base64 characters
+local NUM_TO_B64 = {}
+for i = 1, #BASE64_CHARS do
+    NUM_TO_B64[i - 1] = BASE64_CHARS:sub(i, i)
+end
+
+local ExportStream = {}
+ExportStream.__index = ExportStream
+
+function ExportStream:New()
+    local self = setmetatable({}, ExportStream)
+    self.dataValues = {}
+    self.currentValue = 0
+    self.currentBits = 0
+    return self
+end
+
+function ExportStream:AddValue(value, bitWidth)
+    local bitsRemaining = bitWidth
+    local writeValue = value
+
+    while bitsRemaining > 0 do
+        local spaceInCurrent = BITS_PER_CHAR - self.currentBits
+        local bitsToWrite = math.min(spaceInCurrent, bitsRemaining)
+        local maxStorableValue = bit.lshift(1, bitsToWrite)
+        local remainder = writeValue % maxStorableValue
+        writeValue = bit.rshift(writeValue, bitsToWrite)
+        self.currentValue = self.currentValue + bit.lshift(remainder, self.currentBits)
+        self.currentBits = self.currentBits + bitsToWrite
+        bitsRemaining = bitsRemaining - bitsToWrite
+
+        if self.currentBits >= BITS_PER_CHAR then
+            self.dataValues[#self.dataValues + 1] = self.currentValue
+            self.currentValue = 0
+            self.currentBits = 0
+        end
+    end
+end
+
+function ExportStream:GetExportString()
+    -- Flush any remaining partial character
+    if self.currentBits > 0 then
+        self.dataValues[#self.dataValues + 1] = self.currentValue
+    end
+
+    local parts = {}
+    for _, val in ipairs(self.dataValues) do
+        parts[#parts + 1] = NUM_TO_B64[val]
+    end
+    return table.concat(parts)
+end
+
+function addon:ExportConfigTalents(configID)
+    local configInfo = C_Traits.GetConfigInfo(configID)
+    if not configInfo or not configInfo.treeIDs or #configInfo.treeIDs == 0 then
+        return nil, "No talent tree found for configID " .. tostring(configID)
+    end
+    local treeID = configInfo.treeIDs[1]
+
+    local specID = PlayerUtil.GetCurrentSpecID()
+    if not specID then
+        return nil, "No current spec"
+    end
+
+    local treeHash = C_Traits.GetTreeHash(treeID)
+
+    local stream = ExportStream:New()
+
+    -- Header: version, specID, tree hash (128 bits = 16 bytes)
+    stream:AddValue(SERIALIZATION_VERSION, BIT_WIDTH_HEADER_VERSION)
+    stream:AddValue(specID, BIT_WIDTH_SPEC_ID)
+
+    for i = 1, 16 do
+        stream:AddValue(treeHash[i] or 0, 8)
+    end
+
+    -- Per-node content: mirrors ReadLoadoutContent format exactly
+    local treeNodes = C_Traits.GetTreeNodes(treeID)
+    for _, treeNodeID in ipairs(treeNodes) do
+        local nodeInfo = C_Traits.GetNodeInfo(configID, treeNodeID)
+        local isNodeSelected = nodeInfo and nodeInfo.ID and nodeInfo.ID ~= 0
+            and (nodeInfo.activeRank or 0) > 0
+
+        if not isNodeSelected then
+            stream:AddValue(0, 1) -- not selected
+        else
+            stream:AddValue(1, 1) -- selected
+
+            local isGranted = nodeInfo.ranksPurchased == 0
+                and (nodeInfo.activeRank or 0) > 0
+            local isPurchased = not isGranted
+
+            stream:AddValue(isPurchased and 1 or 0, 1)
+
+            if isPurchased then
+                local isPartiallyRanked = nodeInfo.ranksPurchased < nodeInfo.maxRanks
+                stream:AddValue(isPartiallyRanked and 1 or 0, 1)
+                if isPartiallyRanked then
+                    stream:AddValue(nodeInfo.ranksPurchased, BIT_WIDTH_RANKS_PURCHASED)
+                end
+
+                local isChoiceNode = nodeInfo.entryIDs and #nodeInfo.entryIDs > 1
+                stream:AddValue(isChoiceNode and 1 or 0, 1)
+                if isChoiceNode then
+                    local choiceIndex = 0
+                    local activeEntryID = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID
+                    if activeEntryID then
+                        for idx, entryID in ipairs(nodeInfo.entryIDs) do
+                            if entryID == activeEntryID then
+                                choiceIndex = idx - 1
+                                break
+                            end
+                        end
+                    end
+                    stream:AddValue(choiceIndex, 2)
+                end
+            end
+        end
+    end
+
+    return stream:GetExportString()
+end
+
+function addon:ExportCurrentTalents()
+    local configID = C_ClassTalents.GetActiveConfigID()
+    if not configID then
+        return nil, "No active config"
+    end
+    return self:ExportConfigTalents(configID)
+end
