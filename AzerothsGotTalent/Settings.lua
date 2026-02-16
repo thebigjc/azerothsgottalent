@@ -11,6 +11,7 @@ local DB_DEFAULTS = {
 
 local CHAR_DB_DEFAULTS = {
     lastApplied = {},
+    attLoadouts = {},
 }
 
 function addon:InitDB()
@@ -91,6 +92,27 @@ function addon:GetLastApplied(specID, contentType)
     end
     local key = tostring(specID) .. ":" .. contentType
     return self.charDB.lastApplied[key]
+end
+
+function addon:GetLoadoutConfigID(specID, loadoutKey)
+    if not self.charDB then
+        return nil
+    end
+    local specLoadouts = self.charDB.attLoadouts[specID]
+    if not specLoadouts then
+        return nil
+    end
+    return specLoadouts[loadoutKey]
+end
+
+function addon:SetLoadoutConfigID(specID, loadoutKey, configID)
+    if not self.charDB then
+        return
+    end
+    if not self.charDB.attLoadouts[specID] then
+        self.charDB.attLoadouts[specID] = {}
+    end
+    self.charDB.attLoadouts[specID][loadoutKey] = configID
 end
 
 function addon:InitSettings()
