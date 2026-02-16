@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from data_pipeline.models import SpecBuildResult
+from data_pipeline.models import EncounterBuildResult, SpecBuildResult
 
 log = logging.getLogger(__name__)
 
@@ -27,15 +27,15 @@ def _config_dict(config: Any) -> dict[str, Any]:
 
 def load_cache(
     config: Any,
-) -> tuple[list[SpecBuildResult], set[tuple[int, str]]]:
+) -> tuple[list[SpecBuildResult], list[EncounterBuildResult], set[tuple[int, str]]]:
     if not CACHE_PATH.exists():
-        return [], set()
+        return [], [], set()
 
     try:
         raw = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as exc:
         log.warning("Cache file corrupt or unreadable (%s) — starting fresh", exc)
-        return [], set()
+        return [], [], set()
 
     cached_config = raw.get("config", {})
     current_config = _config_dict(config)
@@ -45,7 +45,7 @@ def load_cache(
             cached_config,
             current_config,
         )
-        return [], set()
+        return [], [], set()
 
     results: list[SpecBuildResult] = []
     for entry in raw.get("results", []):
@@ -54,15 +54,32 @@ def load_cache(
         except (KeyError, TypeError) as exc:
             log.warning("Skipping corrupt cache entry: %s", exc)
 
+    encounter_results: list[EncounterBuildResult] = []
+    for entry in raw.get("encounter_results", []):
+        try:
+            encounter_results.append(EncounterBuildResult.from_dict(entry))
+        except (KeyError, TypeError) as exc:
+            log.warning("Skipping corrupt encounter cache entry: %s", exc)
+
     completed = {(r.spec_id, r.content_type) for r in results}
-    log.info("Loaded %d cached results (%d spec/content pairs)", len(results), len(completed))
-    return results, completed
+    log.info(
+        "Loaded %d cached results (%d spec/content pairs), %d encounter results",
+        len(results),
+        len(completed),
+        len(encounter_results),
+    )
+    return results, encounter_results, completed
 
 
-def save_cache(config: Any, results: list[SpecBuildResult]) -> None:
+def save_cache(
+    config: Any,
+    results: list[SpecBuildResult],
+    encounter_results: list[EncounterBuildResult] | None = None,
+) -> None:
     payload = {
         "config": _config_dict(config),
         "results": [r.to_dict() for r in results],
+        "encounter_results": [r.to_dict() for r in (encounter_results or [])],
     }
     data = json.dumps(payload, indent=2)
 

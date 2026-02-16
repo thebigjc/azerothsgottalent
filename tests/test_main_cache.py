@@ -42,7 +42,7 @@ def test_cache_skip_logic():
     clear_cache()
     save_cache(config, [result_raid])
 
-    loaded, completed = load_cache(config)
+    loaded, _encounter, completed = load_cache(config)
     assert (250, "raid") in completed
     assert (250, "mythicplus") not in completed
 
@@ -50,7 +50,7 @@ def test_cache_skip_logic():
     loaded.append(result_mplus)
     save_cache(config, loaded)
 
-    loaded2, completed2 = load_cache(config)
+    loaded2, _encounter2, completed2 = load_cache(config)
     assert len(loaded2) == 2
     assert (250, "raid") in completed2
     assert (250, "mythicplus") in completed2

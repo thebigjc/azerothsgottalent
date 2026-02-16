@@ -105,7 +105,7 @@ def run() -> None:
         log.info("--fresh flag set, clearing cache")
         clear_cache()
 
-    cached_results, completed_keys = load_cache(config)
+    cached_results, _cached_encounter_results, completed_keys = load_cache(config)
     all_results: list[SpecBuildResult] = list(cached_results)
     if cached_results:
         log.info("Resumed with %d cached results", len(cached_results))
