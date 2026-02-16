@@ -64,8 +64,8 @@ IN_PROGRESS
 
 ### Phase 2: Settings.lua — Add loadout config storage
 
-- [ ] Task 9: Add `attLoadouts = {}` to `CHAR_DB_DEFAULTS` in Settings.lua
-- [ ] Task 10: Add helper functions `addon:GetLoadoutConfigID(specID, loadoutKey)` and `addon:SetLoadoutConfigID(specID, loadoutKey, configID)` in Settings.lua (where loadoutKey is "raid", "mythicplus", "currentRaid", "currentMythicplus")
+- [x] Task 9: Add `attLoadouts = {}` to `CHAR_DB_DEFAULTS` in Settings.lua
+- [x] Task 10: Add helper functions `addon:GetLoadoutConfigID(specID, loadoutKey)` and `addon:SetLoadoutConfigID(specID, loadoutKey, configID)` in Settings.lua (where loadoutKey is "raid", "mythicplus", "currentRaid", "currentMythicplus")
 
 ### Phase 3: LoadoutManager.lua — Loadout CRUD rewrite
 
@@ -93,7 +93,8 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 8: Verified rename — grepped all source files (*.lua, *.toc, *.py) and active documentation (CLAUDE.md, README.md, ROADMAP.md) for stale AzerothsTopTalent/AZEROTHSTOPTALENT/[ATT]/"/att " references. No stale references found. Only historical plan/progress docs retain old names (expected and acceptable).
+- Task 9: Added `attLoadouts = {}` to `CHAR_DB_DEFAULTS` in Settings.lua for persisting loadout config IDs per spec.
+- Task 10: Added `addon:GetLoadoutConfigID(specID, loadoutKey)` and `addon:SetLoadoutConfigID(specID, loadoutKey, configID)` helpers in Settings.lua. These manage the nested `attLoadouts[specID][loadoutKey]` structure in charDB. Both passed `luac -p` syntax check.
 
 ## Notes
 
