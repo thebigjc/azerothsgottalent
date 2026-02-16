@@ -60,7 +60,7 @@ IN_PROGRESS
 - [x] Task 5: Rename references in PromptUI.lua — `ATT_SWITCH_TALENTS` → `AGT_SWITCH_TALENTS`, `ATT_GENERAL_CHOICE` → `AGT_GENERAL_CHOICE`
 - [x] Task 6: Update `data_pipeline/config.py` — change `"AzerothsTopTalent"` to `"AzerothsGotTalent"` in `_default_output_path()`
 - [x] Task 7: Update documentation — CLAUDE.md, README.md, ROADMAP.md (all AzerothsTopTalent → AzerothsGotTalent, ATT → AGT, /att → /agt references)
-- [ ] Task 8: Verify rename — run `grep -r "AzerothsTopTalent\|AZEROTHSTOPTALENT\|\[ATT\]\|/att " .` across repo (excluding .venv, .git, plan docs, PROGRESS files) to confirm no stale references remain
+- [x] Task 8: Verify rename — run `grep -r "AzerothsTopTalent\|AZEROTHSTOPTALENT\|\[ATT\]\|/att " .` across repo (excluding .venv, .git, plan docs, PROGRESS files) to confirm no stale references remain
 
 ### Phase 2: Settings.lua — Add loadout config storage
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 7: Updated CLAUDE.md, README.md, and ROADMAP.md — replaced all AzerothsTopTalent → AzerothsGotTalent, ATT → AGT, /att → /agt references. Also fixed corrupted binary characters in README.md by rewriting the file cleanly.
+- Task 8: Verified rename — grepped all source files (*.lua, *.toc, *.py) and active documentation (CLAUDE.md, README.md, ROADMAP.md) for stale AzerothsTopTalent/AZEROTHSTOPTALENT/[ATT]/"/att " references. No stale references found. Only historical plan/progress docs retain old names (expected and acceptable).
 
 ## Notes
 
