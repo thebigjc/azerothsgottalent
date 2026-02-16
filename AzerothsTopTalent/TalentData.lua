@@ -1,0 +1,3 @@
+local _, addon = ...
+addon.TalentData = {}
+addon.TalentDataTimestamp = "0000-00-00T00:00:00"

@@ -1,0 +1,8 @@
+- Not a git repo yet — Task 27 initializes it. Don't attempt git operations until then.
+- Empty directories won't persist in git; they need at least one file (e.g., __init__.py or .gitkeep).
+- Use `python3` not `python` (python is not available on this system).
+- Existing code style: `from __future__ import annotations`, frozen dataclasses, module-level constants with `_UNDERSCORE_PREFIX`.
+- Lua addon files use `local _, addon = ...` namespace pattern. Attach public functions to `addon:` (colon syntax).
+- Blizzard's base64 alphabet is STANDARD `A-Za-z0-9+/` (6 bits/char, LSB-first). Source: `Blizzard_SharedXMLBase/ExportUtil.lua` in `Gethe/wow-ui-source`.
+- WoW Lua uses `bit.lshift`/`bit.rshift`/`bit.band` (not bitwise operators). `luac -p` for syntax checking (Lua 5.4 on this system).
+- Talent serialization version is 2; header is 8-bit version + 16-bit specID + 128-bit tree hash (16×8 bits).

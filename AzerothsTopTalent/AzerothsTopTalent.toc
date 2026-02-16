@@ -1,0 +1,15 @@
+## Interface: 110100
+## Title: AzerothsTopTalent
+## Notes: Automatically switch to top-ranked talent builds for M+ and Raid content
+## Author: AzerothsTopTalent
+## Version: 1.0.0
+## SavedVariables: AzerothsTopTalentDB
+## SavedVariablesPerCharacter: AzerothsTopTalentCharDB
+
+TalentData.lua
+ImportExport.lua
+LoadoutManager.lua
+ContentDetector.lua
+PromptUI.lua
+Settings.lua
+Core.lua

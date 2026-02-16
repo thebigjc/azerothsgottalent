@@ -1,0 +1,80 @@
+local _, addon = ...
+
+local CONTENT_MYTHICPLUS = "mythicplus"
+local CONTENT_RAID = "raid"
+local DIFFICULTY_MYTHIC_KEYSTONE = 8
+
+local lastPromptedKey = nil
+local contentDetectorCallback = nil
+
+local function GetPromptKey(specID, contentType)
+    return specID .. ":" .. contentType
+end
+
+local function GetCurrentSpecID()
+    return GetSpecializationInfo(GetSpecialization() or 0)
+end
+
+local function NotifyContentDetected(contentType)
+    local specID = GetCurrentSpecID()
+    if not specID then
+        return
+    end
+
+    local key = GetPromptKey(specID, contentType)
+    if key == lastPromptedKey then
+        return
+    end
+    lastPromptedKey = key
+
+    if contentDetectorCallback then
+        contentDetectorCallback(contentType, specID)
+    end
+end
+
+local function EvaluateCurrentZone()
+    local _, _, difficultyID, _, _, _, _, instanceID = GetInstanceInfo()
+    local instanceType = select(2, GetInstanceInfo())
+
+    if instanceType == "party" and difficultyID == DIFFICULTY_MYTHIC_KEYSTONE then
+        NotifyContentDetected(CONTENT_MYTHICPLUS)
+    elseif instanceType == "raid" then
+        NotifyContentDetected(CONTENT_RAID)
+    end
+end
+
+function addon:SetContentDetectorCallback(callback)
+    contentDetectorCallback = callback
+end
+
+function addon:ResetContentDetectorState()
+    lastPromptedKey = nil
+end
+
+local eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("CHALLENGE_MODE_START")
+eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+eventFrame:RegisterEvent("ENCOUNTER_START")
+eventFrame:RegisterEvent("ACTIVE_PLAYER_SPECIALIZATION_CHANGED")
+
+eventFrame:SetScript("OnEvent", function(self, event, ...)
+    if event == "CHALLENGE_MODE_START" then
+        local specID = GetCurrentSpecID()
+        if specID then
+            lastPromptedKey = nil
+            NotifyContentDetected(CONTENT_MYTHICPLUS)
+        end
+    elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
+        EvaluateCurrentZone()
+    elseif event == "ENCOUNTER_START" then
+        local _, _, difficultyID = ...
+        local instanceType = select(2, GetInstanceInfo())
+        if instanceType == "raid" then
+            NotifyContentDetected(CONTENT_RAID)
+        end
+    elseif event == "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" then
+        lastPromptedKey = nil
+        EvaluateCurrentZone()
+    end
+end)

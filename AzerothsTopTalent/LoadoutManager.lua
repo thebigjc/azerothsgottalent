@@ -1,0 +1,180 @@
+local _, addon = ...
+
+local STATE_IDLE = "IDLE"
+local STATE_APPLYING = "APPLYING"
+local STATE_COMMITTED = "COMMITTED"
+local STATE_FAILED = "FAILED"
+
+local COMMIT_TIMEOUT = 5
+
+local state = STATE_IDLE
+local pendingContentType = nil
+local commitTimer = nil
+
+local function CancelCommitTimer()
+    if commitTimer then
+        commitTimer:Cancel()
+        commitTimer = nil
+    end
+end
+
+local function SetState(newState)
+    state = newState
+    if newState == STATE_IDLE then
+        pendingContentType = nil
+        CancelCommitTimer()
+    end
+end
+
+function addon:GetLoadoutManagerState()
+    return state
+end
+
+function addon:GetCurrentTalentString()
+    local configID = C_ClassTalents.GetActiveConfigID()
+    if not configID then
+        return nil
+    end
+
+    local configInfo = C_Traits.GetConfigInfo(configID)
+    if not configInfo or not configInfo.treeIDs or #configInfo.treeIDs == 0 then
+        return nil
+    end
+    local treeID = configInfo.treeIDs[1]
+
+    local treeNodes = C_Traits.GetTreeNodes(treeID)
+    local parts = {}
+    for _, treeNodeID in ipairs(treeNodes) do
+        local nodeInfo = C_Traits.GetNodeInfo(configID, treeNodeID)
+        if nodeInfo and nodeInfo.ID and nodeInfo.ID ~= 0 then
+            local activeRank = nodeInfo.activeRank or 0
+            local activeEntryID = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID or 0
+            parts[#parts + 1] = treeNodeID .. ":" .. activeRank .. ":" .. activeEntryID
+        end
+    end
+
+    return table.concat(parts, ";")
+end
+
+function addon:HasMatchingBuild(talentCode)
+    if not talentCode or talentCode == "" then
+        return false
+    end
+
+    local importResult, err = self:ImportTalentString(talentCode)
+    if not importResult then
+        return false
+    end
+
+    local configID = importResult.configID
+    local entries = importResult.entries
+
+    for _, entry in ipairs(entries) do
+        if entry.ranksPurchased > 0 then
+            local nodeInfo = C_Traits.GetNodeInfo(configID, entry.nodeID)
+            if not nodeInfo or nodeInfo.ID == 0 then
+                return false
+            end
+
+            local currentRank = nodeInfo.activeRank or 0
+            if currentRank < entry.ranksPurchased then
+                return false
+            end
+
+            if entry.selectionEntryID then
+                local activeEntryID = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID or 0
+                if activeEntryID ~= entry.selectionEntryID then
+                    return false
+                end
+            end
+        end
+    end
+
+    return true
+end
+
+function addon:ApplyTalentString(importString, contentType)
+    if state ~= STATE_IDLE then
+        return false, "LoadoutManager is busy (state: " .. state .. ")"
+    end
+
+    if InCombatLockdown() then
+        return false, "Cannot change talents in combat"
+    end
+
+    local importResult, err = self:ImportTalentString(importString)
+    if not importResult then
+        return false, err
+    end
+
+    if not C_ClassTalents.CanChangeTalents() then
+        return false, "Cannot change talents right now"
+    end
+
+    local configID = importResult.configID
+    local treeID = importResult.treeID
+    local entries = importResult.entries
+
+    SetState(STATE_APPLYING)
+    pendingContentType = contentType
+
+    C_Traits.ResetTree(configID, treeID)
+
+    for _, entry in ipairs(entries) do
+        if entry.ranksPurchased > 0 then
+            local nodeInfo = C_Traits.GetNodeInfo(configID, entry.nodeID)
+            if nodeInfo and #nodeInfo.entryIDs > 1 and entry.selectionEntryID then
+                C_Traits.SetSelection(configID, entry.nodeID, entry.selectionEntryID)
+            end
+            for rank = 1, entry.ranksPurchased do
+                C_Traits.PurchaseRank(configID, entry.nodeID)
+            end
+        end
+    end
+
+    local savedConfigID = C_ClassTalents.GetActiveConfigID()
+    local committed = C_ClassTalents.CommitConfig(savedConfigID)
+    if not committed then
+        SetState(STATE_FAILED)
+        return false, "CommitConfig returned false"
+    end
+
+    commitTimer = C_Timer.NewTimer(COMMIT_TIMEOUT, function()
+        commitTimer = nil
+        if state == STATE_APPLYING then
+            local ct = pendingContentType
+            SetState(STATE_IDLE)
+            if addon.OnTalentApplyFailed then
+                addon:OnTalentApplyFailed(ct, "Commit timed out")
+            end
+        end
+    end)
+
+    return true
+end
+
+local eventFrame = CreateFrame("Frame")
+eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")
+eventFrame:RegisterEvent("CONFIG_COMMIT_FAILED")
+
+eventFrame:SetScript("OnEvent", function(self, event, ...)
+    if event == "TRAIT_CONFIG_UPDATED" then
+        if state == STATE_APPLYING then
+            CancelCommitTimer()
+            local ct = pendingContentType
+            SetState(STATE_IDLE)
+            if addon.OnTalentApplySuccess then
+                addon:OnTalentApplySuccess(ct)
+            end
+        end
+    elseif event == "CONFIG_COMMIT_FAILED" then
+        if state == STATE_APPLYING then
+            CancelCommitTimer()
+            local ct = pendingContentType
+            SetState(STATE_IDLE)
+            if addon.OnTalentApplyFailed then
+                addon:OnTalentApplyFailed(ct, "Config commit failed")
+            end
+        end
+    end
+end)
