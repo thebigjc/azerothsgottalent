@@ -158,6 +158,16 @@ local LOADOUT_NAMES = {
     mythicplus = "AGT M+",
 }
 
+local ENCOUNTER_LOADOUT_NAMES = {
+    raid = "AGT Current Raid",
+    mythicplus = "AGT Current M+",
+}
+
+local ENCOUNTER_LOADOUT_KEYS = {
+    raid = "currentRaid",
+    mythicplus = "currentMythicplus",
+}
+
 function addon:EnsureLoadouts(specID)
     local specData = addon.TalentData and addon.TalentData[specID]
     if not specData or not specData.general then
@@ -180,6 +190,27 @@ function addon:EnsureLoadouts(specID)
             end
         end
     end
+end
+
+function addon:EnsureEncounterLoadout(specID, contentType, importString)
+    local loadoutName = ENCOUNTER_LOADOUT_NAMES[contentType]
+    local loadoutKey = ENCOUNTER_LOADOUT_KEYS[contentType]
+    if not loadoutName or not loadoutKey then
+        return nil, "Unknown content type: " .. tostring(contentType)
+    end
+
+    local configID = self:FindOrCreateLoadout(loadoutName)
+    if not configID then
+        return nil, "Could not create " .. loadoutName .. " loadout (slots may be full)"
+    end
+
+    local ok, err = self:UpdateLoadoutTalents(configID, importString)
+    if not ok then
+        return nil, "Failed to update " .. loadoutName .. " loadout: " .. (err or "unknown error")
+    end
+
+    self:SetLoadoutConfigID(specID, loadoutKey, configID)
+    return configID
 end
 
 function addon:SwitchToLoadout(configID)
