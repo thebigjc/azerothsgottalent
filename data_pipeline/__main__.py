@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import argparse
 import logging
 import sys
 import time
 
 from data_pipeline.api_client import WCLClient, WCLClientError
 from data_pipeline.auth import authenticate
+from data_pipeline.cache import clear_cache, load_cache, save_cache
 from data_pipeline.config import PipelineConfig
 from data_pipeline.encounter_discovery import discover_zone
 from data_pipeline.lua_writer import write_lua
@@ -13,7 +15,6 @@ from data_pipeline.models import SpecBuildResult, ZoneInfo
 from data_pipeline.rankings_fetcher import fetch_rankings_for_spec
 from data_pipeline.specs import ALL_SPECS, SpecInfo
 from data_pipeline.talent_aggregator import aggregate_builds
-from data_pipeline.talent_extractor import extract_missing_talent_codes
 
 log = logging.getLogger("data_pipeline")
 
@@ -43,42 +44,71 @@ def _discover_zones(
     return raid_zone, mplus_zone
 
 
-def _process_spec(
+def _process_spec_content(
     client: WCLClient,
     spec: SpecInfo,
-    raid_zone: ZoneInfo,
-    mplus_zone: ZoneInfo,
+    content_type: str,
+    zone: ZoneInfo,
     top_n: int,
-) -> list[SpecBuildResult]:
-    results: list[SpecBuildResult] = []
+    encounter_filter: str | None = None,
+) -> SpecBuildResult | None:
+    if not zone.encounters:
+        log.warning(
+            "No encounters for %s zone %r — skipping %s %s",
+            content_type, zone.name, spec.class_name, spec.spec_name,
+        )
+        return None
 
-    for content_type, zone in (
-        (_CONTENT_TYPE_RAID, raid_zone),
-        (_CONTENT_TYPE_MYTHICPLUS, mplus_zone),
-    ):
-        if not zone.encounters:
-            log.warning(
-                "No encounters for %s zone %r — skipping %s %s",
-                content_type, zone.name, spec.class_name, spec.spec_name,
-            )
-            continue
+    encounters = zone.encounters
+    if encounter_filter:
+        encounters = [enc for enc in zone.encounters if encounter_filter.lower() in enc.name.lower()]
+        if not encounters:
+            log.info("No encounters matching '%s' in %s zone — skipping", encounter_filter, content_type)
+            return None
+        log.info("Filtering to %d encounters matching '%s' in %s", len(encounters), encounter_filter, content_type)
 
-        players = fetch_rankings_for_spec(client, spec, zone.encounters, top_n)
-        players = extract_missing_talent_codes(client, players)
+    players = fetch_rankings_for_spec(client, spec, encounters, top_n, zone.partition)
+    players_with_talents = [p for p in players if p.talent_hash]
+    log.info("Got %d/%d players with talent data for %s %s in %s",
+            len(players_with_talents), len(players), spec.class_name, spec.spec_name, content_type)
 
-        build = aggregate_builds(spec, content_type, players)
-        if build is not None:
-            results.append(build)
+    return aggregate_builds(spec, content_type, players_with_talents, client)
 
-    return results
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="WarcraftLogs talent data pipeline")
+    parser.add_argument(
+        "--class", dest="class_name", help="Only process this class (e.g., 'DeathKnight')"
+    )
+    parser.add_argument(
+        "--spec", dest="spec_name", help="Only process this spec (e.g., 'Frost')"
+    )
+    parser.add_argument(
+        "--encounter", dest="encounter_name", help="Only process this encounter (e.g., 'Plexus Sentinel')"
+    )
+    parser.add_argument(
+        "--fresh", action="store_true", help="Ignore cache and start fresh"
+    )
+    return parser.parse_args()
 
 
 def run() -> None:
     _setup_logging()
+    args = _parse_args()
     start = time.monotonic()
 
     log.info("Loading configuration …")
     config = PipelineConfig.from_env()
+
+    # Cache handling
+    if args.fresh:
+        log.info("--fresh flag set, clearing cache")
+        clear_cache()
+
+    cached_results, completed_keys = load_cache(config)
+    all_results: list[SpecBuildResult] = list(cached_results)
+    if cached_results:
+        log.info("Resumed with %d cached results", len(cached_results))
 
     log.info("Authenticating …")
     token = authenticate(config)
@@ -91,26 +121,53 @@ def run() -> None:
         mplus_zone.name, len(mplus_zone.encounters),
     )
 
-    all_results: list[SpecBuildResult] = []
-    total_specs = len(ALL_SPECS)
+    # Filter specs based on command line arguments
+    specs_to_process = ALL_SPECS
+    if args.class_name or args.spec_name:
+        specs_to_process = [
+            spec for spec in ALL_SPECS
+            if (not args.class_name or spec.class_name == args.class_name) and
+               (not args.spec_name or spec.spec_name == args.spec_name)
+        ]
+        log.info("Filtering to %d specs based on --class=%s --spec=%s",
+                len(specs_to_process), args.class_name, args.spec_name)
 
-    for idx, spec in enumerate(ALL_SPECS, 1):
-        log.info(
-            "[%d/%d] Processing %s %s …",
-            idx, total_specs, spec.class_name, spec.spec_name,
-        )
-        try:
-            spec_results = _process_spec(
-                client, spec, raid_zone, mplus_zone, config.top_n_players,
-            )
-            all_results.extend(spec_results)
-        except WCLClientError:
-            log.exception(
-                "Failed to process %s %s — skipping",
-                spec.class_name, spec.spec_name,
-            )
+    content_types = [
+        (_CONTENT_TYPE_RAID, raid_zone),
+        (_CONTENT_TYPE_MYTHICPLUS, mplus_zone),
+    ]
 
-    log.info("Writing Lua output to %s …", config.output_path)
+    total_specs = len(specs_to_process)
+    for idx, spec in enumerate(specs_to_process, 1):
+        for content_type, zone in content_types:
+            if (spec.spec_id, content_type) in completed_keys:
+                log.info(
+                    "[%d/%d] Skipping %s %s %s (cached)",
+                    idx, total_specs, spec.class_name, spec.spec_name, content_type,
+                )
+                continue
+
+            log.info(
+                "[%d/%d] Processing %s %s %s …",
+                idx, total_specs, spec.class_name, spec.spec_name, content_type,
+            )
+            try:
+                result = _process_spec_content(
+                    client, spec, content_type, zone, config.top_n_players, args.encounter_name,
+                )
+                if result is not None:
+                    all_results.append(result)
+                    completed_keys.add((spec.spec_id, content_type))
+                    save_cache(config, all_results)
+                    write_lua(all_results, config.output_path)
+            except WCLClientError:
+                log.exception(
+                    "Failed to process %s %s %s — skipping",
+                    spec.class_name, spec.spec_name, content_type,
+                )
+
+    # Final write (in case nothing new was added but we want the file)
+    log.info("Writing final Lua output to %s …", config.output_path)
     write_lua(all_results, config.output_path)
 
     elapsed = time.monotonic() - start
