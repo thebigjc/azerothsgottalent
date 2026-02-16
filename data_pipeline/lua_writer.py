@@ -13,17 +13,6 @@ def _lua_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _build_entry(result: SpecBuildResult) -> str:
-    b = result.best_build
-    return (
-        f'            {result.content_type} = {{\n'
-        f'                talentCode = "{_lua_escape(b.talent_code)}",\n'
-        f"                sampleSize = {result.sample_size},\n"
-        f"                popularity = {b.popularity},\n"
-        f"            }},\n"
-    )
-
-
 def generate_lua(
     results: list[SpecBuildResult],
     timestamp: datetime | None = None,
@@ -31,25 +20,89 @@ def generate_lua(
 ) -> str:
     if timestamp is None:
         timestamp = datetime.now(timezone.utc)
+    if encounter_results is None:
+        encounter_results = []
 
-    by_spec: dict[int, list[SpecBuildResult]] = {}
+    # Group general results by spec_id
+    general_by_spec: dict[int, list[SpecBuildResult]] = {}
     for r in results:
-        by_spec.setdefault(r.spec_id, []).append(r)
+        general_by_spec.setdefault(r.spec_id, []).append(r)
 
+    # Group encounter results by spec_id
+    encounter_by_spec: dict[int, list[EncounterBuildResult]] = {}
+    for er in encounter_results:
+        encounter_by_spec.setdefault(er.spec_id, []).append(er)
+
+    # Collect all spec IDs that have any data
+    all_spec_ids = sorted(set(general_by_spec) | set(encounter_by_spec))
+
+    # Build addon.TalentData
     lines = [
         "local _, addon = ...",
         "addon.TalentData = {",
     ]
 
-    for spec_id in sorted(by_spec):
-        spec_results = by_spec[spec_id]
-        first = spec_results[0]
-        lines.append(f"    [{spec_id}] = {{ -- {first.class_name} {first.spec_name}")
-        for sr in sorted(spec_results, key=lambda r: r.content_type):
-            lines.append(_build_entry(sr).rstrip("\n"))
+    for spec_id in all_spec_ids:
+        # Determine comment label from general results (preferred) or encounter results
+        comment = ""
+        if spec_id in general_by_spec:
+            first = general_by_spec[spec_id][0]
+            comment = f" -- {first.class_name} {first.spec_name}"
+
+        lines.append(f"    [{spec_id}] = {{{comment}")
+
+        # General builds
+        if spec_id in general_by_spec:
+            lines.append("        general = {")
+            for sr in sorted(general_by_spec[spec_id], key=lambda r: r.content_type):
+                b = sr.best_build
+                lines.append(f"            {sr.content_type} = {{")
+                lines.append(f'                talentCode = "{_lua_escape(b.talent_code)}",')
+                lines.append(f"                sampleSize = {sr.sample_size},")
+                lines.append(f"                popularity = {b.popularity},")
+                lines.append("            },")
+            lines.append("        },")
+
+        # Encounter builds
+        if spec_id in encounter_by_spec:
+            lines.append("        encounters = {")
+            for er in sorted(encounter_by_spec[spec_id], key=lambda r: r.encounter_id):
+                b = er.best_build
+                lines.append(f"            [{er.encounter_id}] = {{ -- {_lua_escape(er.encounter_name)}")
+                lines.append(f'                talentCode = "{_lua_escape(b.talent_code)}",')
+                lines.append(f"                sampleSize = {er.sample_size},")
+                lines.append(f"                popularity = {b.popularity},")
+                lines.append("            },")
+            lines.append("        },")
+
         lines.append("    },")
 
     lines.append("}")
+
+    # Build addon.EncounterInfo — deduplicated by encounter_id
+    encounter_info: dict[int, EncounterBuildResult] = {}
+    for er in encounter_results:
+        if er.encounter_id not in encounter_info:
+            encounter_info[er.encounter_id] = er
+
+    lines.append("addon.EncounterInfo = {")
+    for eid in sorted(encounter_info):
+        er = encounter_info[eid]
+        lines.append(f'    [{eid}] = {{ name = "{_lua_escape(er.encounter_name)}", type = "{er.content_type}" }},')
+    lines.append("}")
+
+    # Build addon.EncounterByName — deduplicated, first-wins
+    encounter_by_name: dict[str, int] = {}
+    for er in encounter_results:
+        if er.encounter_name not in encounter_by_name:
+            encounter_by_name[er.encounter_name] = er.encounter_id
+
+    lines.append("addon.EncounterByName = {")
+    for name in sorted(encounter_by_name):
+        eid = encounter_by_name[name]
+        lines.append(f'    ["{_lua_escape(name)}"] = {eid},')
+    lines.append("}")
+
     lines.append(f'addon.TalentDataTimestamp = "{timestamp.strftime("%Y-%m-%dT%H:%M:%S")}"')
     lines.append("")
 
