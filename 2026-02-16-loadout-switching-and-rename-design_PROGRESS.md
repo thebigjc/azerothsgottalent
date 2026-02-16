@@ -89,11 +89,12 @@ IN_PROGRESS
 
 ### Phase 6: Verification
 
-- [ ] Task 22: Lua syntax check — run `luac -p` on all .lua files in `AzerothsGotTalent/` to verify no syntax errors
+- [x] Task 22: Lua syntax check — run `luac -p` on all .lua files in `AzerothsGotTalent/` to verify no syntax errors
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 21: Verified no code changes needed — `ApplyBuildSafe()` in PromptUI.lua already calls `addon:ApplyTalentString()` (line 14), which is the loadout-based wrapper from Task 16. The wrapper tries `SwitchToLoadout()` first and falls back to `ApplyTalentStringDirect()`. The combat queue handler (line 144) also correctly calls `addon:ApplyTalentString()`. Task 16 wrapped correctly, as the task description anticipated.
+- Task 21: Verified no code changes needed — `ApplyBuildSafe()` already calls loadout-based wrapper.
+- Task 22: All 7 Lua files pass `luac -p` syntax check (ContentDetector, Core, ImportExport, LoadoutManager, PromptUI, Settings, TalentData).
 
 ## Notes
 
