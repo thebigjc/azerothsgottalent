@@ -127,7 +127,20 @@ local function HandleEncounterBuild(specID, encounterID)
             addon:QueueCombatSwitch(talentCode, contentType)
         else
             DebugPrint("Auto-applying encounter build for %s", encounterName or tostring(encounterID))
-            local ok, err = addon:ApplyTalentString(talentCode, contentType)
+            -- Try loadout-based switching: create/update the encounter-specific loadout
+            local configID, loadoutErr = addon:EnsureEncounterLoadout(specID, contentType, talentCode)
+            if configID then
+                local ok, err = addon:SwitchToLoadout(configID)
+                if ok then
+                    addon:OnTalentApplySuccess(contentType)
+                    return
+                end
+                DebugPrint("Loadout switch failed (%s), falling back to direct apply", err or "unknown")
+            else
+                DebugPrint("Encounter loadout failed (%s), falling back to direct apply", loadoutErr or "unknown")
+            end
+            -- Fall back to direct talent application
+            local ok, err = addon:ApplyTalentStringDirect(talentCode, contentType)
             if not ok then
                 print(PRINT_PREFIX .. "Failed to apply build: " .. (err or "unknown error"))
             end
