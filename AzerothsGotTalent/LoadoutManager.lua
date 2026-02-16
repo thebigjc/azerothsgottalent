@@ -30,54 +30,94 @@ function addon:GetLoadoutManagerState()
     return state
 end
 
+-- Track async RequestNewConfig calls to prevent duplicate creation.
+local pendingCreations = {}
+
 function addon:FindOrCreateLoadout(name)
     local specID = PlayerUtil.GetCurrentSpecID()
     if not specID then
         return nil
     end
 
+    local key = specID .. ":" .. name
+
     local configIDs = C_ClassTalents.GetConfigIDsBySpecID(specID)
     if configIDs then
         for _, configID in ipairs(configIDs) do
             local configInfo = C_Traits.GetConfigInfo(configID)
             if configInfo and configInfo.name == name then
+                pendingCreations[key] = nil
                 return configID
             end
         end
     end
 
-    local newConfigID = C_ClassTalents.RequestNewConfig(name)
-    if not newConfigID then
+    -- Already requested creation; wait for TRAIT_CONFIG_LIST_UPDATED
+    if pendingCreations[key] then
+        if self:IsDebugMode() then
+            self:LogInfo("FindOrCreateLoadout: '" .. name .. "' creation already pending, skipping")
+        end
         return nil
     end
 
-    return newConfigID
+    if self:IsDebugMode() then
+        local slotCount = configIDs and #configIDs or 0
+        local names = {}
+        if configIDs then
+            for _, cid in ipairs(configIDs) do
+                local info = C_Traits.GetConfigInfo(cid)
+                names[#names + 1] = info and ("'" .. info.name .. "'") or "nil"
+            end
+        end
+        self:LogInfo("FindOrCreateLoadout: '" .. name .. "' not found among [" .. table.concat(names, ", ") .. "], requesting creation (existing slots: " .. slotCount .. ")")
+    end
+
+    local result = C_ClassTalents.RequestNewConfig(name)
+    if result then
+        pendingCreations[key] = true
+    end
+
+    -- RequestNewConfig is async; the loadout won't be available until
+    -- TRAIT_CONFIG_LIST_UPDATED fires, which will re-trigger EnsureLoadouts.
+    return nil
 end
 
-function addon:GetCurrentTalentString()
-    local configID = C_ClassTalents.GetActiveConfigID()
-    if not configID then
+-- Header is 152 bits (8 version + 16 specID + 128 treeHash).
+-- 152 bits doesn't land on a 6-bit char boundary (152/6 = 25.33),
+-- so the 26th char has 2 header bits + 4 body bits mixed together.
+-- We must compare at the bit level, skipping exactly 152 bits.
+local HEADER_BITS = 152
+
+local B64_DECODE = {}
+do
+    local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    for i = 1, #chars do
+        B64_DECODE[chars:sub(i, i)] = i - 1
+    end
+end
+
+-- Extract body bits (after header) from a talent export string.
+-- Returns a table of 0/1 bit values for exact comparison.
+local function ExtractBodyBits(exportString)
+    if not exportString or exportString == "" then
         return nil
     end
 
-    local configInfo = C_Traits.GetConfigInfo(configID)
-    if not configInfo or not configInfo.treeIDs or #configInfo.treeIDs == 0 then
-        return nil
-    end
-    local treeID = configInfo.treeIDs[1]
-
-    local treeNodes = C_Traits.GetTreeNodes(treeID)
-    local parts = {}
-    for _, treeNodeID in ipairs(treeNodes) do
-        local nodeInfo = C_Traits.GetNodeInfo(configID, treeNodeID)
-        if nodeInfo and nodeInfo.ID and nodeInfo.ID ~= 0 then
-            local activeRank = nodeInfo.activeRank or 0
-            local activeEntryID = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID or 0
-            parts[#parts + 1] = treeNodeID .. ":" .. activeRank .. ":" .. activeEntryID
+    local bits = {}
+    local totalBits = 0
+    for i = 1, #exportString do
+        local val = B64_DECODE[exportString:sub(i, i)]
+        if val then
+            for b = 0, 5 do
+                totalBits = totalBits + 1
+                if totalBits > HEADER_BITS then
+                    bits[#bits + 1] = bit.band(bit.rshift(val, b), 1)
+                end
+            end
         end
     end
 
-    return table.concat(parts, ";")
+    return bits
 end
 
 function addon:HasMatchingBuild(talentCode)
@@ -85,69 +125,88 @@ function addon:HasMatchingBuild(talentCode)
         return false
     end
 
-    local importResult, err = self:ImportTalentString(talentCode)
-    if not importResult then
+    local currentExport, err = self:ExportCurrentTalents()
+    if not currentExport then
+        if self:IsDebugMode() then
+            self:LogWarn("HasMatchingBuild: export failed — " .. (err or "unknown"))
+        end
         return false
     end
 
-    local configID = importResult.configID
-    local entries = importResult.entries
+    local currentBits = ExtractBodyBits(currentExport)
+    local targetBits = ExtractBodyBits(talentCode)
 
-    for _, entry in ipairs(entries) do
-        if entry.ranksPurchased > 0 then
-            local nodeInfo = C_Traits.GetNodeInfo(configID, entry.nodeID)
-            if not nodeInfo or nodeInfo.ID == 0 then
-                return false
+    local match = false
+    if currentBits and targetBits and #currentBits == #targetBits then
+        match = true
+        for i = 1, #currentBits do
+            if currentBits[i] ~= targetBits[i] then
+                match = false
+                break
             end
+        end
+    end
 
-            local currentRank = nodeInfo.activeRank or 0
-            if currentRank < entry.ranksPurchased then
-                return false
-            end
+    if not match and self:IsDebugMode() then
+        self:LogWarn("HasMatchingBuild: export mismatch\n  current: " .. currentExport .. "\n  target:  " .. talentCode)
+    end
+    return match
+end
 
-            if entry.selectionEntryID then
-                local activeEntryID = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID or 0
-                if activeEntryID ~= entry.selectionEntryID then
-                    return false
-                end
-            end
+function addon:LoadoutMatchesBuild(configID, talentCode)
+    if not talentCode or talentCode == "" then
+        return false, "Empty talent code"
+    end
+
+    local loadoutExport, err = self:ExportConfigTalents(configID)
+    if not loadoutExport then
+        return false, "Export failed: " .. (err or "unknown")
+    end
+
+    local loadoutBits = ExtractBodyBits(loadoutExport)
+    local targetBits = ExtractBodyBits(talentCode)
+
+    if not loadoutBits or not targetBits then
+        return false, "Could not extract bits"
+    end
+
+    if #loadoutBits ~= #targetBits then
+        return false, "Bit length mismatch (" .. #loadoutBits .. " vs " .. #targetBits .. ")"
+    end
+
+    for i = 1, #loadoutBits do
+        if loadoutBits[i] ~= targetBits[i] then
+            return false, "Talents differ at bit " .. i
         end
     end
 
     return true
 end
 
-function addon:UpdateLoadoutTalents(configID, importString)
+function addon:UpdateLoadoutTalents(targetConfigID, importString)
     local importResult, err = self:ImportTalentString(importString)
     if not importResult then
         return false, err
     end
 
-    local configInfo = C_Traits.GetConfigInfo(configID)
-    if not configInfo or not configInfo.treeIDs or #configInfo.treeIDs == 0 then
-        return false, "Invalid config or no talent tree"
-    end
-    local treeID = configInfo.treeIDs[1]
-
-    local entries = importResult.entries
-
-    C_Traits.ResetTree(configID, treeID)
-
-    for _, entry in ipairs(entries) do
-        if entry.ranksPurchased > 0 then
-            local nodeInfo = C_Traits.GetNodeInfo(configID, entry.nodeID)
-            if nodeInfo and #nodeInfo.entryIDs > 1 and entry.selectionEntryID then
-                C_Traits.SetSelection(configID, entry.nodeID, entry.selectionEntryID)
-            end
-            for rank = 1, entry.ranksPurchased do
-                C_Traits.PurchaseRank(configID, entry.nodeID)
-            end
-        end
+    local configInfo = C_Traits.GetConfigInfo(targetConfigID)
+    if not configInfo then
+        return false, "Invalid target config"
     end
 
-    local saved = C_ClassTalents.SaveConfig(configID)
-    if not saved then
-        return false, "SaveConfig failed for configID " .. tostring(configID)
+    local importEntries = {}
+    for _, entry in ipairs(importResult.entries) do
+        importEntries[#importEntries + 1] = {
+            nodeID = entry.nodeID,
+            ranksPurchased = entry.ranksPurchased,
+            ranksGranted = entry.ranksGranted or 0,
+            selectionEntryID = entry.selectionEntryID,
+        }
+    end
+
+    local success, importError = C_ClassTalents.ImportLoadout(targetConfigID, importEntries, configInfo.name, importString)
+    if not success then
+        return false, "ImportLoadout failed: " .. (importError or "unknown")
     end
 
     return true
@@ -178,15 +237,17 @@ function addon:EnsureLoadouts(specID)
         local buildData = specData.general[contentType]
         if buildData and buildData.talentCode and buildData.talentCode ~= "" then
             local configID = self:FindOrCreateLoadout(loadoutName)
-            if configID then
+            if not configID then
+                if self:IsDebugMode() then
+                    self:LogWarn("EnsureLoadouts: could not find or create loadout '" .. loadoutName .. "'")
+                end
+            else
                 local ok, err = self:UpdateLoadoutTalents(configID, buildData.talentCode)
                 if ok then
                     self:SetLoadoutConfigID(specID, contentType, configID)
-                else
-                    print("|cff00ccff[AGT]|r Failed to update " .. loadoutName .. " loadout: " .. (err or "unknown error"))
+                elseif self:IsDebugMode() then
+                    self:LogWarn("EnsureLoadouts: update failed for '" .. loadoutName .. "': " .. (err or "unknown"))
                 end
-            else
-                print("|cff00ccff[AGT]|r Could not create " .. loadoutName .. " loadout (slots may be full).")
             end
         end
     end
