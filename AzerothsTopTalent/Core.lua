@@ -30,17 +30,7 @@ local function LookupEncounterBuild(specID, encounterID)
     return specData.encounters[encounterID]
 end
 
-local function OnContentDetected(contentType, specID)
-    if not addon:IsEnabled() then
-        DebugPrint("Addon disabled, ignoring %s detection", contentType)
-        return
-    end
-
-    if not talentsReady then
-        DebugPrint("Talent system not ready yet")
-        return
-    end
-
+local function HandleGeneralBuild(specID, contentType)
     if addon:IsSuppressed(specID, contentType) then
         DebugPrint("Suppressed for %s / %s", GetSpecLabel(specID), contentType)
         return
@@ -78,6 +68,112 @@ local function OnContentDetected(contentType, specID)
         end
     else
         addon:ShowTalentPrompt(contentType, specID, talentCode)
+    end
+end
+
+local function HandleEncounterBuild(specID, encounterID)
+    local encounterBuild = LookupEncounterBuild(specID, encounterID)
+    if not encounterBuild then
+        -- Fall back to general build for this encounter's content type
+        local info = addon.EncounterInfo and addon.EncounterInfo[encounterID]
+        local fallbackType = info and info.type or "raid"
+        DebugPrint("No encounter build for specID %d / encounter %s, falling back to %s",
+            specID, tostring(encounterID), fallbackType)
+        HandleGeneralBuild(specID, fallbackType)
+        return
+    end
+
+    local suppressKey = "encounter:" .. tostring(encounterID)
+    if addon:IsSuppressed(specID, suppressKey) then
+        DebugPrint("Suppressed for %s / encounter %s", GetSpecLabel(specID), tostring(encounterID))
+        return
+    end
+
+    local talentCode = encounterBuild.talentCode
+    if not talentCode or talentCode == "" then
+        DebugPrint("No talent code for specID %d / encounter %s", specID, tostring(encounterID))
+        return
+    end
+
+    if addon:HasMatchingBuild(talentCode) then
+        DebugPrint("Already using the recommended encounter build for %s", tostring(encounterID))
+        return
+    end
+
+    local info = addon.EncounterInfo and addon.EncounterInfo[encounterID]
+    local encounterName = info and info.name
+    local contentType = info and info.type or "raid"
+
+    DebugPrint("Recommending encounter build for %s / %s (sample: %s, popularity: %s%%)",
+        GetSpecLabel(specID),
+        encounterName or tostring(encounterID),
+        tostring(encounterBuild.sampleSize or "?"),
+        tostring(encounterBuild.popularity or "?"))
+
+    if addon:IsAutoApply() then
+        if InCombatLockdown() then
+            DebugPrint("In combat, queueing auto-apply")
+            addon:QueueCombatSwitch(talentCode, contentType)
+        else
+            DebugPrint("Auto-applying encounter build for %s", encounterName or tostring(encounterID))
+            local ok, err = addon:ApplyTalentString(talentCode, contentType)
+            if not ok then
+                print(PRINT_PREFIX .. "Failed to apply build: " .. (err or "unknown error"))
+            end
+        end
+    else
+        addon:ShowTalentPrompt(contentType, specID, talentCode, encounterName)
+    end
+end
+
+local function HandleGeneralChoice(specID)
+    if addon:IsSuppressed(specID, "general_choice") then
+        DebugPrint("Suppressed for %s / general_choice", GetSpecLabel(specID))
+        return
+    end
+
+    local raidBuild = LookupGeneralBuild(specID, "raid")
+    local mplusBuild = LookupGeneralBuild(specID, "mythicplus")
+
+    local raidCode = raidBuild and raidBuild.talentCode
+    local mplusCode = mplusBuild and mplusBuild.talentCode
+
+    if not raidCode and not mplusCode then
+        DebugPrint("No general builds for specID %d", specID)
+        return
+    end
+
+    -- If current talents match either general build, no prompt needed
+    if raidCode and addon:HasMatchingBuild(raidCode) then
+        DebugPrint("Already using the recommended raid build")
+        return
+    end
+    if mplusCode and addon:HasMatchingBuild(mplusCode) then
+        DebugPrint("Already using the recommended M+ build")
+        return
+    end
+
+    DebugPrint("Talents don't match any recommended build for %s", GetSpecLabel(specID))
+    addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)
+end
+
+local function OnContentDetected(contentType, specID, encounterID)
+    if not addon:IsEnabled() then
+        DebugPrint("Addon disabled, ignoring %s detection", contentType)
+        return
+    end
+
+    if not talentsReady then
+        DebugPrint("Talent system not ready yet")
+        return
+    end
+
+    if contentType == "general_choice" then
+        HandleGeneralChoice(specID)
+    elseif encounterID then
+        HandleEncounterBuild(specID, encounterID)
+    else
+        HandleGeneralBuild(specID, contentType)
     end
 end
 

@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.3a: Replaced `LookupTalentData` with two new functions in Core.lua: `LookupGeneralBuild(specID, contentType)` navigates `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` navigates `addon.TalentData[specID].encounters[encounterID]`. Updated both call sites (OnContentDetected and OnTalentApplySuccess) to use `LookupGeneralBuild`. Lua syntax check passes.
+- Task 2.3b: Replaced monolithic `OnContentDetected` with 3-way dispatch: `HandleGeneralChoice(specID)` for login/spec-change (checks both raid and M+ general builds, shows 3-button prompt if neither matches), `HandleEncounterBuild(specID, encounterID)` for per-encounter builds (with fallback to general build via EncounterInfo type lookup), and `HandleGeneralBuild(specID, contentType)` for general content detection (same as old behavior). Suppression keys: `general_choice`, `encounter:ENCOUNTER_ID`, and existing `raid`/`mythicplus`. All 41 tests pass, all Lua syntax checks pass.
 
 ## Notes
 
