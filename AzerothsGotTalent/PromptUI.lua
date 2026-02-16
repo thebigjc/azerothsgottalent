@@ -1,8 +1,8 @@
 local _, addon = ...
 
 local AUTO_DISMISS_TIMEOUT = 30
-local POPUP_NAME = "ATT_SWITCH_TALENTS"
-local GENERAL_CHOICE_POPUP = "ATT_GENERAL_CHOICE"
+local POPUP_NAME = "AGT_SWITCH_TALENTS"
+local GENERAL_CHOICE_POPUP = "AGT_GENERAL_CHOICE"
 
 local pendingSwitch = nil
 local pendingGeneralChoice = nil
