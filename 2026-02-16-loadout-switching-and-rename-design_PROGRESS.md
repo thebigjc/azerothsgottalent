@@ -79,7 +79,7 @@ IN_PROGRESS
 ### Phase 4: Core.lua — Orchestration updates
 
 - [x] Task 17: Update TRAIT_CONFIG_LIST_UPDATED handler to call `EnsureLoadouts(specID)` before firing content detection (i.e., ensure loadouts exist before the 1s-delayed general_choice check)
-- [ ] Task 18: Update `HandleGeneralBuild()` — instead of `addon:ApplyTalentString(talentCode, contentType)`, look up stored configID for the content type and call `addon:SwitchToLoadout(configID)`. Fall back to direct apply if no configID.
+- [x] Task 18: Update `HandleGeneralBuild()` — instead of `addon:ApplyTalentString(talentCode, contentType)`, look up stored configID for the content type and call `addon:SwitchToLoadout(configID)`. Fall back to direct apply if no configID.
 - [ ] Task 19: Update `HandleEncounterBuild()` — call `addon:EnsureEncounterLoadout()` to create/update the "Current" loadout, then `SwitchToLoadout()`. Fall back to direct apply on failure.
 - [ ] Task 20: Handle ACTIVE_PLAYER_SPECIALIZATION_CHANGED — ensure loadouts are created for the new spec (ContentDetector already fires this, but Core needs to call `EnsureLoadouts` before handling the general_choice)
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 17: Added `addon:EnsureLoadouts(specID)` call in the TRAIT_CONFIG_LIST_UPDATED handler in Core.lua, inside the 1-second delayed callback, immediately before `OnContentDetected("general_choice", ...)`. This ensures loadouts are created/updated for the current spec before general_choice content detection fires. Passed `luac -p` syntax check.
+- Task 18: Updated `HandleGeneralBuild()` in Core.lua to use loadout-based switching. The auto-apply path now looks up the stored configID via `addon:GetLoadoutConfigID(specID, contentType)` and calls `addon:SwitchToLoadout(configID)` directly. On success, calls `addon:OnTalentApplySuccess(contentType)`. Falls back to `addon:ApplyTalentStringDirect()` if no configID is stored or if the loadout switch fails. Passed `luac -p` syntax check.
 
 ## Notes
 

@@ -61,7 +61,18 @@ local function HandleGeneralBuild(specID, contentType)
             addon:QueueCombatSwitch(talentCode, contentType)
         else
             DebugPrint("Auto-applying %s build", contentType)
-            local ok, err = addon:ApplyTalentString(talentCode, contentType)
+            -- Try loadout-based switching first (loadout was populated by EnsureLoadouts)
+            local configID = addon:GetLoadoutConfigID(specID, contentType)
+            if configID then
+                local ok, err = addon:SwitchToLoadout(configID)
+                if ok then
+                    addon:OnTalentApplySuccess(contentType)
+                    return
+                end
+                DebugPrint("Loadout switch failed (%s), falling back to direct apply", err or "unknown")
+            end
+            -- Fall back to direct talent application
+            local ok, err = addon:ApplyTalentStringDirect(talentCode, contentType)
             if not ok then
                 print(PRINT_PREFIX .. "Failed to apply build: " .. (err or "unknown error"))
             end
