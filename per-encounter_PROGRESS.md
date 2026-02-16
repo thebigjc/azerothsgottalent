@@ -74,8 +74,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 
 ### Phase 1: Pipeline Changes
 
-- [ ] Task 1.1a: Add `EncounterBuildResult` frozen dataclass to `data_pipeline/models.py` with fields: `encounter_id`, `encounter_name`, `content_type`, `spec_id`, `best_build` (TalentBuild), `sample_size`. Add `to_dict()` and `from_dict()` methods matching `SpecBuildResult` pattern.
-- [ ] Task 1.1b: Add roundtrip test for `EncounterBuildResult` in `tests/test_models.py` following existing test patterns.
+- [x] Task 1.1a: Add `EncounterBuildResult` frozen dataclass to `data_pipeline/models.py` with fields: `encounter_id`, `encounter_name`, `content_type`, `spec_id`, `best_build` (TalentBuild), `sample_size`. Add `to_dict()` and `from_dict()` methods matching `SpecBuildResult` pattern.
+- [x] Task 1.1b: Add roundtrip test for `EncounterBuildResult` in `tests/test_models.py` following existing test patterns.
 - [ ] Task 1.2a: Extract core counting logic from `aggregate_builds()` into `_find_best_build(players, client) -> TalentBuild | None` in `talent_aggregator.py`. This helper does hash counting, import-code resolution (including the lazy `extract_missing_talent_codes` fallback), and returns the best `TalentBuild`.
 - [ ] Task 1.2b: Refactor `aggregate_builds()` to call `_find_best_build()` instead of duplicating the logic. Verify no behavior change.
 - [ ] Task 1.2c: Add `aggregate_per_encounter()` function that groups players by `encounter_id`, calls `_find_best_build()` for each group, and returns `list[EncounterBuildResult]`. Needs encounters list param for name/content_type lookup.
@@ -110,6 +110,9 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 
 - [ ] Task 3.1: Run `uv run pytest tests/ -v` — all tests must pass.
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
+
+## Completed This Iteration
+- Task 1.1a + 1.1b: Added `EncounterBuildResult` frozen dataclass to `data_pipeline/models.py` with `to_dict()`/`from_dict()` serialization. Added roundtrip test in `tests/test_models.py`. All 11 tests pass.
 
 ## Notes
 

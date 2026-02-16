@@ -11,47 +11,38 @@ from data_pipeline.specs import SpecInfo
 log = logging.getLogger(__name__)
 
 
-def aggregate_builds(
-    spec: SpecInfo,
-    content_type: str,
+def _find_best_build(
     players: list[RankedPlayer],
     client: WCLClient | None = None,
-) -> SpecBuildResult | None:
-    # Group by talent hash for aggregation
+) -> TalentBuild | None:
+    """Find the most popular talent build from a list of players.
+
+    Does hash counting, import-code resolution (including lazy
+    extract_missing_talent_codes fallback), and returns the best
+    TalentBuild or None if no valid build is found.
+    """
     players_with_talents = [p for p in players if p.talent_hash]
     if not players_with_talents:
-        log.warning(
-            "No talent data for %s %s (%s) — skipping",
-            spec.class_name, spec.spec_name, content_type,
-        )
         return None
 
-    # Count by talent hash
     hash_counts = Counter(p.talent_hash for p in players_with_talents)
     total = len(players_with_talents)
 
-    # Group players by hash to get representative player for each build
     hash_to_players: dict[str, list[RankedPlayer]] = {}
     for p in players_with_talents:
         hash_to_players.setdefault(p.talent_hash, []).append(p)
 
-    # For each unique build, try to find or fetch a real talent import code
-    all_builds = []
     for talent_hash, count in hash_counts.most_common():
-        # Get a representative player for this build
         build_players = hash_to_players[talent_hash]
         representative = build_players[0]
 
-        # Try to find a player with a real import code
         talent_code = ""
         for p in build_players:
             if p.talent_import_code:
                 talent_code = p.talent_import_code
                 break
 
-        # If no import code found and this is the most popular build, try to fetch it
-        if not talent_code and len(all_builds) == 0 and client and representative.report_code:
-            # Use the existing talent extraction logic
+        if not talent_code and client and representative.report_code:
             from data_pipeline.talent_extractor import extract_missing_talent_codes
             temp_players = [representative]
             temp_players = extract_missing_talent_codes(client, temp_players)
@@ -59,16 +50,61 @@ def aggregate_builds(
                 talent_code = temp_players[0].talent_import_code
                 log.info("Fetched talent import code for most popular build")
 
-        # If we still don't have a code, log a warning for the first build
-        if not talent_code and len(all_builds) == 0:
-            log.warning(
-                "Could not get talent import code for most popular %s %s build",
-                spec.class_name, spec.spec_name,
+        if talent_code:
+            return TalentBuild(
+                talent_code=talent_code,
+                count=count,
+                popularity=round(count / total * 100, 2),
             )
-            # For now, skip builds without import codes
+
+    return None
+
+
+def _collect_all_builds(
+    players: list[RankedPlayer],
+    client: WCLClient | None = None,
+) -> tuple[list[TalentBuild], int]:
+    """Collect all unique builds with valid import codes, sorted by popularity.
+
+    Returns (all_builds, total_player_count). The first element of all_builds
+    is the best (most popular) build.
+    """
+    players_with_talents = [p for p in players if p.talent_hash]
+    if not players_with_talents:
+        return [], 0
+
+    hash_counts = Counter(p.talent_hash for p in players_with_talents)
+    total = len(players_with_talents)
+
+    hash_to_players: dict[str, list[RankedPlayer]] = {}
+    for p in players_with_talents:
+        hash_to_players.setdefault(p.talent_hash, []).append(p)
+
+    all_builds: list[TalentBuild] = []
+    for talent_hash, count in hash_counts.most_common():
+        build_players = hash_to_players[talent_hash]
+        representative = build_players[0]
+
+        talent_code = ""
+        for p in build_players:
+            if p.talent_import_code:
+                talent_code = p.talent_import_code
+                break
+
+        # Only try fetch for most popular build (first iteration)
+        if not talent_code and len(all_builds) == 0 and client and representative.report_code:
+            from data_pipeline.talent_extractor import extract_missing_talent_codes
+            temp_players = [representative]
+            temp_players = extract_missing_talent_codes(client, temp_players)
+            if temp_players[0].talent_import_code:
+                talent_code = temp_players[0].talent_import_code
+                log.info("Fetched talent import code for most popular build")
+
+        if not talent_code and len(all_builds) == 0:
+            log.warning("Could not get talent import code for most popular build")
             continue
 
-        if talent_code:  # Only add builds with valid import codes
+        if talent_code:
             all_builds.append(
                 TalentBuild(
                     talent_code=talent_code,
@@ -77,8 +113,22 @@ def aggregate_builds(
                 )
             )
 
+    return all_builds, total
+
+
+def aggregate_builds(
+    spec: SpecInfo,
+    content_type: str,
+    players: list[RankedPlayer],
+    client: WCLClient | None = None,
+) -> SpecBuildResult | None:
+    all_builds, total = _collect_all_builds(players, client)
+
     if not all_builds:
-        log.warning("No builds with talent import codes found for %s %s", spec.class_name, spec.spec_name)
+        log.warning(
+            "No talent data for %s %s (%s) — skipping",
+            spec.class_name, spec.spec_name, content_type,
+        )
         return None
 
     best = all_builds[0]
