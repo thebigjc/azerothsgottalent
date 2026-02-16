@@ -94,7 +94,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 2.1b: Register `READY_CHECK` event in `ContentDetector.lua`. On ready check: scan `boss1`-`boss5` via `UnitName`, look up in `addon.EncounterByName`, notify with encounterID if found, else general raid.
 - [x] Task 2.1c: Update `ZONE_CHANGED_NEW_AREA`/`PLAYER_ENTERING_WORLD` handler: detect `instanceType == "party"` for ALL difficulties (not just M+ keystone). Look up `GetInstanceInfo()` name in `EncounterByName` for dungeon-specific build, else fall back to general mythicplus.
 - [x] Task 2.1d: Add `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` handler: reset `lastPromptedKey`, notify with `contentType = "general_choice"` and nil encounterID.
-- [ ] Task 2.1e: Update `ENCOUNTER_START` handler to pass encounterID from event payload.
+- [x] Task 2.1e: Update `ENCOUNTER_START` handler to pass encounterID from event payload.
 - [x] Task 2.1f: Extend `GetPromptKey()` to include optional encounterID: `"specID:contentType:encounterID"`.
 - [ ] Task 2.2a: Add `ATT_GENERAL_CHOICE` StaticPopup dialog in `PromptUI.lua` with 3 buttons: "Raid Build" (OnAccept), "Keep Current" (OnCancel), "M+ Build" (OnAlt). Timeout 30s. Uses `pendingGeneralChoice` table.
 - [ ] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.1d: Changed `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` handler to call `NotifyContentDetected("general_choice")` instead of `EvaluateCurrentZone()`. This allows Core.lua to show the 3-button Raid/M+/Keep popup on spec change rather than only checking the current zone.
+- Task 2.1e: Updated `ENCOUNTER_START` handler to extract `encounterID` (first arg from event payload) and pass it to `NotifyContentDetected(CONTENT_RAID, encounterID)`. Previously ignored the encounterID.
 
 ## Notes
 
