@@ -80,9 +80,9 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 1.2b: Refactor `aggregate_builds()` to call `_find_best_build()` instead of duplicating the logic. Verify no behavior change.
 - [x] Task 1.2c: Add `aggregate_per_encounter()` function that groups players by `encounter_id`, calls `_find_best_build()` for each group, and returns `list[EncounterBuildResult]`. Needs encounters list param for name/content_type lookup.
 - [x] Task 1.2d: Create `tests/test_talent_aggregator.py` with tests: mock `RankedPlayer` lists spanning 2 encounters, verify per-encounter results; test empty encounter group; test that `_find_best_build` refactor didn't break general aggregation.
-- [ ] Task 1.3a: Update `save_cache()` to accept `encounter_results: list[EncounterBuildResult]` param (default empty list for backward compat), store under `"encounter_results"` key in JSON.
-- [ ] Task 1.3b: Update `load_cache()` to return 3-tuple: `(results, encounter_results, completed_keys)`. Old caches without `encounter_results` load gracefully as empty list.
-- [ ] Task 1.3c: Update `tests/test_cache.py`: fix existing tests for new 3-tuple return, add encounter result round-trip test. Update `tests/test_main_cache.py` for new signature.
+- [x] Task 1.3a: Update `save_cache()` to accept `encounter_results: list[EncounterBuildResult]` param (default empty list for backward compat), store under `"encounter_results"` key in JSON.
+- [x] Task 1.3b: Update `load_cache()` to return 3-tuple: `(results, encounter_results, completed_keys)`. Old caches without `encounter_results` load gracefully as empty list.
+- [x] Task 1.3c: Update `tests/test_cache.py`: fix existing tests for new 3-tuple return, add encounter result round-trip test. Update `tests/test_main_cache.py` for new signature.
 - [ ] Task 1.4: Update `__main__.py`: change `_process_spec_content` to return `tuple[SpecBuildResult | None, list[EncounterBuildResult]]`. After `fetch_rankings_for_spec`, call both `aggregate_builds` and `aggregate_per_encounter`. Track `all_encounter_results`, pass encounter list from zone through. Update `save_cache` and `write_lua` calls.
 - [ ] Task 1.5a: Rewrite `lua_writer.py` `generate_lua()` and `write_lua()` to accept `(results, encounter_results, output_path)`. Generate 4 tables: `addon.TalentData[specID].general[contentType]`, `addon.TalentData[specID].encounters[encounterID]`, `addon.EncounterInfo[encounterID]`, `addon.EncounterByName[name]`. Plus timestamp.
 - [ ] Task 1.5b: Create `tests/test_lua_writer.py`: generate Lua from sample data (both general and encounter results), verify output string contains expected table structure for all 4 tables.
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 1.2d: Created `tests/test_talent_aggregator.py` with 14 tests covering `_find_best_build` (6 tests: most popular build, skip no-import-code, use any player's code, empty players, no talent hash, no codes anywhere), `aggregate_builds` (3 tests: normal result, empty players, no hashes), and `aggregate_per_encounter` (5 tests: two encounters, empty group, unknown encounter ID, no valid builds, empty players). All 25 tests pass.
+- Tasks 1.3a/b/c: Updated `save_cache()` to accept `encounter_results` param, `load_cache()` to return 3-tuple `(results, encounter_results, completed_keys)`. Old caches without `encounter_results` load gracefully as empty list. Updated all tests for new signatures, added encounter result round-trip test and old-cache backward compat test. Updated `__main__.py` call site for 3-tuple. All 27 tests pass.
 
 ## Notes
 

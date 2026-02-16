@@ -11,10 +11,10 @@ from data_pipeline.cache import clear_cache, load_cache, save_cache
 from data_pipeline.config import PipelineConfig
 from data_pipeline.encounter_discovery import discover_zone
 from data_pipeline.lua_writer import write_lua
-from data_pipeline.models import SpecBuildResult, ZoneInfo
+from data_pipeline.models import EncounterBuildResult, SpecBuildResult, ZoneInfo
 from data_pipeline.rankings_fetcher import fetch_rankings_for_spec
 from data_pipeline.specs import ALL_SPECS, SpecInfo
-from data_pipeline.talent_aggregator import aggregate_builds
+from data_pipeline.talent_aggregator import aggregate_builds, aggregate_per_encounter
 
 log = logging.getLogger("data_pipeline")
 
@@ -51,20 +51,20 @@ def _process_spec_content(
     zone: ZoneInfo,
     top_n: int,
     encounter_filter: str | None = None,
-) -> SpecBuildResult | None:
+) -> tuple[SpecBuildResult | None, list[EncounterBuildResult]]:
     if not zone.encounters:
         log.warning(
             "No encounters for %s zone %r — skipping %s %s",
             content_type, zone.name, spec.class_name, spec.spec_name,
         )
-        return None
+        return None, []
 
     encounters = zone.encounters
     if encounter_filter:
         encounters = [enc for enc in zone.encounters if encounter_filter.lower() in enc.name.lower()]
         if not encounters:
             log.info("No encounters matching '%s' in %s zone — skipping", encounter_filter, content_type)
-            return None
+            return None, []
         log.info("Filtering to %d encounters matching '%s' in %s", len(encounters), encounter_filter, content_type)
 
     players = fetch_rankings_for_spec(client, spec, encounters, top_n, zone.partition)
@@ -72,7 +72,12 @@ def _process_spec_content(
     log.info("Got %d/%d players with talent data for %s %s in %s",
             len(players_with_talents), len(players), spec.class_name, spec.spec_name, content_type)
 
-    return aggregate_builds(spec, content_type, players_with_talents, client)
+    general_result = aggregate_builds(spec, content_type, players_with_talents, client)
+    encounter_results = aggregate_per_encounter(
+        spec, content_type, players_with_talents, encounters, client,
+    )
+
+    return general_result, encounter_results
 
 
 def _parse_args() -> argparse.Namespace:
@@ -105,10 +110,12 @@ def run() -> None:
         log.info("--fresh flag set, clearing cache")
         clear_cache()
 
-    cached_results, _cached_encounter_results, completed_keys = load_cache(config)
+    cached_results, cached_encounter_results, completed_keys = load_cache(config)
     all_results: list[SpecBuildResult] = list(cached_results)
+    all_encounter_results: list[EncounterBuildResult] = list(cached_encounter_results)
     if cached_results:
-        log.info("Resumed with %d cached results", len(cached_results))
+        log.info("Resumed with %d cached results, %d encounter results",
+                len(cached_results), len(cached_encounter_results))
 
     log.info("Authenticating …")
     token = authenticate(config)
@@ -152,14 +159,16 @@ def run() -> None:
                 idx, total_specs, spec.class_name, spec.spec_name, content_type,
             )
             try:
-                result = _process_spec_content(
+                result, encounter_results = _process_spec_content(
                     client, spec, content_type, zone, config.top_n_players, args.encounter_name,
                 )
                 if result is not None:
                     all_results.append(result)
+                all_encounter_results.extend(encounter_results)
+                if result is not None or encounter_results:
                     completed_keys.add((spec.spec_id, content_type))
-                    save_cache(config, all_results)
-                    write_lua(all_results, config.output_path)
+                    save_cache(config, all_results, all_encounter_results)
+                    write_lua(all_results, config.output_path, encounter_results=all_encounter_results)
             except WCLClientError:
                 log.exception(
                     "Failed to process %s %s %s — skipping",
@@ -168,13 +177,13 @@ def run() -> None:
 
     # Final write (in case nothing new was added but we want the file)
     log.info("Writing final Lua output to %s …", config.output_path)
-    write_lua(all_results, config.output_path)
+    write_lua(all_results, config.output_path, encounter_results=all_encounter_results)
 
     elapsed = time.monotonic() - start
     specs_with_data = len({r.spec_id for r in all_results})
     log.info(
-        "Done — %d build entries for %d specs written in %.1fs",
-        len(all_results), specs_with_data, elapsed,
+        "Done — %d build entries for %d specs, %d encounter builds written in %.1fs",
+        len(all_results), specs_with_data, len(all_encounter_results), elapsed,
     )
 
 

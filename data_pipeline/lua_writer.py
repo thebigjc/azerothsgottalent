@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
-from data_pipeline.models import SpecBuildResult
+from data_pipeline.models import EncounterBuildResult, SpecBuildResult
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +24,11 @@ def _build_entry(result: SpecBuildResult) -> str:
     )
 
 
-def generate_lua(results: list[SpecBuildResult], timestamp: datetime | None = None) -> str:
+def generate_lua(
+    results: list[SpecBuildResult],
+    timestamp: datetime | None = None,
+    encounter_results: list[EncounterBuildResult] | None = None,
+) -> str:
     if timestamp is None:
         timestamp = datetime.now(timezone.utc)
 
@@ -56,8 +60,9 @@ def write_lua(
     results: list[SpecBuildResult],
     output_path: Path,
     timestamp: datetime | None = None,
+    encounter_results: list[EncounterBuildResult] | None = None,
 ) -> None:
-    content = generate_lua(results, timestamp)
+    content = generate_lua(results, timestamp, encounter_results=encounter_results)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8")
     log.info("Wrote %d spec entries to %s", len({r.spec_id for r in results}), output_path)
