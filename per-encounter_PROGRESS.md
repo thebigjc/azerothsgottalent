@@ -85,8 +85,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 1.3c: Update `tests/test_cache.py`: fix existing tests for new 3-tuple return, add encounter result round-trip test. Update `tests/test_main_cache.py` for new signature.
 - [x] Task 1.4: Update `__main__.py`: change `_process_spec_content` to return `tuple[SpecBuildResult | None, list[EncounterBuildResult]]`. After `fetch_rankings_for_spec`, call both `aggregate_builds` and `aggregate_per_encounter`. Track `all_encounter_results`, pass encounter list from zone through. Update `save_cache` and `write_lua` calls.
 - [x] Task 1.5a: Rewrite `lua_writer.py` `generate_lua()` and `write_lua()` to accept `(results, encounter_results, output_path)`. Generate 4 tables: `addon.TalentData[specID].general[contentType]`, `addon.TalentData[specID].encounters[encounterID]`, `addon.EncounterInfo[encounterID]`, `addon.EncounterByName[name]`. Plus timestamp.
-- [ ] Task 1.5b: Create `tests/test_lua_writer.py`: generate Lua from sample data (both general and encounter results), verify output string contains expected table structure for all 4 tables.
-- [ ] Task 1.6: Run `uv run pytest tests/ -v` to verify all pipeline tests pass. Then inspect that the Lua writer output format is correct via the test.
+- [x] Task 1.5b: Create `tests/test_lua_writer.py`: generate Lua from sample data (both general and encounter results), verify output string contains expected table structure for all 4 tables.
+- [x] Task 1.6: Run `uv run pytest tests/ -v` to verify all pipeline tests pass. Then inspect that the Lua writer output format is correct via the test.
 
 ### Phase 2: Addon Changes
 
@@ -112,7 +112,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 1.5a: Rewrote `lua_writer.py` `generate_lua()` to produce the new 4-table format: `addon.TalentData[specID].general[contentType]`, `addon.TalentData[specID].encounters[encounterID]`, `addon.EncounterInfo[encounterID]`, `addon.EncounterByName[name]`, plus timestamp. Groups general results under `general = {}` subtable, encounter results under `encounters = {}` subtable. Deduplicates EncounterInfo/EncounterByName across specs. All 27 existing tests still pass.
+- Task 1.5b: Created `tests/test_lua_writer.py` with 14 tests covering all 4 Lua tables (TalentData.general, TalentData.encounters, EncounterInfo, EncounterByName), plus timestamp, header, spec comments, escaping, deduplication, encounter-only/general-only cases, multiple specs, and write_lua file I/O.
+- Task 1.6: Ran full test suite — all 41 tests pass. Phase 1 pipeline changes are complete.
 
 ## Notes
 
