@@ -73,7 +73,7 @@ IN_PROGRESS
 - [x] Task 12: Add `UpdateLoadoutTalents(configID, importString)` — given a configID, reset its tree and apply talent entries (using existing ImportTalentString + ResetTree/PurchaseRank/SetSelection logic), then `C_ClassTalents.SaveConfig(configID)`. This modifies a loadout's talents without switching to it.
 - [x] Task 13: Add `EnsureLoadouts(specID)` — for each content type (raid, mythicplus) with data in `addon.TalentData[specID].general`, call `FindOrCreateLoadout("AGT Raid"/"AGT M+")`, then `UpdateLoadoutTalents()`, then store configID via `addon:SetLoadoutConfigID()`. Print warning if slot-full.
 - [x] Task 14: Add `SwitchToLoadout(configID)` — validate config still exists, then `C_ClassTalents.LoadConfig(configID, true)`. Return success/fail.
-- [ ] Task 15: Add `EnsureEncounterLoadout(specID, contentType, importString)` — find/create "AGT Current Raid" or "AGT Current M+" loadout, update its talents, store configID, return configID. This is for encounter-specific overrides.
+- [x] Task 15: Add `EnsureEncounterLoadout(specID, contentType, importString)` — find/create "AGT Current Raid" or "AGT Current M+" loadout, update its talents, store configID, return configID. This is for encounter-specific overrides.
 - [ ] Task 16: Keep existing `ApplyTalentString()` as `ApplyTalentStringDirect()` fallback for when loadout slots are full. Add a wrapper `ApplyTalentString()` that tries loadout-based approach first, falls back to direct manipulation.
 
 ### Phase 4: Core.lua — Orchestration updates
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 14: Added `addon:SwitchToLoadout(configID)` to LoadoutManager.lua. Checks combat lockdown, CanChangeTalents, validates config exists via `C_Traits.GetConfigInfo`, skips if already on the target loadout (`GetActiveConfigID` comparison), then calls `C_ClassTalents.LoadConfig(configID, true)`. Returns true on success or false + error message on failure. Passed `luac -p` syntax check on all files.
+- Task 15: Added `addon:EnsureEncounterLoadout(specID, contentType, importString)` to LoadoutManager.lua. Maps contentType ("raid"/"mythicplus") to encounter loadout names ("AGT Current Raid"/"AGT Current M+") and storage keys ("currentRaid"/"currentMythicplus") via new lookup tables `ENCOUNTER_LOADOUT_NAMES` and `ENCOUNTER_LOADOUT_KEYS`. Calls `FindOrCreateLoadout`, `UpdateLoadoutTalents`, and `SetLoadoutConfigID`. Returns configID on success or nil + error on failure. Passed `luac -p` syntax check on all files.
 
 ## Notes
 
