@@ -14,7 +14,7 @@ _DEFAULT_TOP_N = 20
 
 
 def _default_output_path() -> Path:
-    return Path(__file__).resolve().parent.parent / "AzerothsTopTalent" / "TalentData.lua"
+    return Path(__file__).resolve().parent.parent / "AzerothsGotTalent" / "TalentData.lua"
 
 
 @dataclass(frozen=True)
