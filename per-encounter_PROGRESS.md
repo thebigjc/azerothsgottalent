@@ -91,7 +91,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 ### Phase 2: Addon Changes
 
 - [x] Task 2.1a: Update `ContentDetector.lua` callback signature to `callback(contentType, specID, encounterID)` where encounterID is nil for general triggers. Update all existing `NotifyContentDetected` call sites.
-- [ ] Task 2.1b: Register `READY_CHECK` event in `ContentDetector.lua`. On ready check: scan `boss1`-`boss5` via `UnitName`, look up in `addon.EncounterByName`, notify with encounterID if found, else general raid.
+- [x] Task 2.1b: Register `READY_CHECK` event in `ContentDetector.lua`. On ready check: scan `boss1`-`boss5` via `UnitName`, look up in `addon.EncounterByName`, notify with encounterID if found, else general raid.
 - [ ] Task 2.1c: Update `ZONE_CHANGED_NEW_AREA`/`PLAYER_ENTERING_WORLD` handler: detect `instanceType == "party"` for ALL difficulties (not just M+ keystone). Look up `GetInstanceInfo()` name in `EncounterByName` for dungeon-specific build, else fall back to general mythicplus.
 - [ ] Task 2.1d: Add `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` handler: reset `lastPromptedKey`, notify with `contentType = "general_choice"` and nil encounterID.
 - [ ] Task 2.1e: Update `ENCOUNTER_START` handler to pass encounterID from event payload.
@@ -112,8 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.1a: Updated `NotifyContentDetected(contentType, encounterID)` to accept and pass through encounterID. Updated callback invocation to `callback(contentType, specID, encounterID)`. All existing call sites pass nil implicitly (Lua default).
-- Task 2.1f: Updated `GetPromptKey(specID, contentType, encounterID)` to produce `"specID:contentType:encounterID"` when encounterID is present, otherwise `"specID:contentType"` as before.
+- Task 2.1b: Registered `READY_CHECK` event. Added `ScanForBoss()` helper that iterates boss1-boss5 unit frames, looks up name in `addon.EncounterByName`, returns encounterID if found. READY_CHECK handler calls ScanForBoss and notifies with encounterID (per-boss) or nil (general raid fallback).
 
 ## Notes
 

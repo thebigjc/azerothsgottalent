@@ -54,12 +54,23 @@ function addon:ResetContentDetectorState()
     lastPromptedKey = nil
 end
 
+local function ScanForBoss()
+    for i = 1, 5 do
+        local name = UnitName("boss" .. i)
+        if name and addon.EncounterByName and addon.EncounterByName[name] then
+            return addon.EncounterByName[name]
+        end
+    end
+    return nil
+end
+
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("CHALLENGE_MODE_START")
 eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:RegisterEvent("ENCOUNTER_START")
 eventFrame:RegisterEvent("ACTIVE_PLAYER_SPECIALIZATION_CHANGED")
+eventFrame:RegisterEvent("READY_CHECK")
 
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "CHALLENGE_MODE_START" then
@@ -74,6 +85,13 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         local _, _, difficultyID = ...
         local instanceType = select(2, GetInstanceInfo())
         if instanceType == "raid" then
+            NotifyContentDetected(CONTENT_RAID)
+        end
+    elseif event == "READY_CHECK" then
+        local encounterID = ScanForBoss()
+        if encounterID then
+            NotifyContentDetected(CONTENT_RAID, encounterID)
+        else
             NotifyContentDetected(CONTENT_RAID)
         end
     elseif event == "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" then
