@@ -193,6 +193,7 @@ local function OnContentDetected(contentType, specID, encounterID)
     end
 
     if contentType == "general_choice" then
+        addon:EnsureLoadouts(specID)
         HandleGeneralChoice(specID)
     elseif encounterID then
         HandleEncounterBuild(specID, encounterID)
@@ -240,7 +241,6 @@ coreFrame:SetScript("OnEvent", function(self, event, ...)
             C_Timer.After(1, function()
                 local specID = GetSpecializationInfo(GetSpecialization() or 0)
                 if specID then
-                    addon:EnsureLoadouts(specID)
                     OnContentDetected("general_choice", specID, nil)
                 end
             end)
