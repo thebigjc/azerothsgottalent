@@ -55,7 +55,7 @@ IN_PROGRESS
 
 - [x] Task 1: Rename addon directory from `AzerothsTopTalent/` to `AzerothsGotTalent/` (git mv)
 - [x] Task 2: Rename .toc file to `AzerothsGotTalent.toc` and update all metadata inside (Title, Author, SavedVariables, SavedVariablesPerCharacter)
-- [ ] Task 3: Rename references in Settings.lua — `ADDON_NAME`, all `AzerothsTopTalentDB` → `AzerothsGotTalentDB`, all `AzerothsTopTalentCharDB` → `AzerothsGotTalentCharDB`, slash command `/att` → `/agt`, `SLASH_AZEROTHSTOPTALENT1` → `SLASH_AZEROTHSGOTTALENT1`, `SlashCmdList["AZEROTHSTOPTALENT"]` → `SlashCmdList["AZEROTHSGOTTALENT"]`, all `[ATT]` → `[AGT]` print prefixes
+- [x] Task 3: Rename references in Settings.lua — `ADDON_NAME`, all `AzerothsTopTalentDB` → `AzerothsGotTalentDB`, all `AzerothsTopTalentCharDB` → `AzerothsGotTalentCharDB`, slash command `/att` → `/agt`, `SLASH_AZEROTHSTOPTALENT1` → `SLASH_AZEROTHSGOTTALENT1`, `SlashCmdList["AZEROTHSTOPTALENT"]` → `SlashCmdList["AZEROTHSGOTTALENT"]`, all `[ATT]` → `[AGT]` print prefixes
 - [ ] Task 4: Rename references in Core.lua — `PRINT_PREFIX` from `[ATT]` to `[AGT]`
 - [ ] Task 5: Rename references in PromptUI.lua — `ATT_SWITCH_TALENTS` → `AGT_SWITCH_TALENTS`, `ATT_GENERAL_CHOICE` → `AGT_GENERAL_CHOICE`
 - [ ] Task 6: Update `data_pipeline/config.py` — change `"AzerothsTopTalent"` to `"AzerothsGotTalent"` in `_default_output_path()`
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 2: Renamed .toc file from `AzerothsTopTalent.toc` to `AzerothsGotTalent.toc` via `git mv`. Updated metadata: Title → "Azeroth's Got Talent", Author → AzerothsGotTalent, SavedVariables → AzerothsGotTalentDB, SavedVariablesPerCharacter → AzerothsGotTalentCharDB. Committed as 73ddbe1.
+- Task 3: Renamed all references in Settings.lua: ADDON_NAME → "Azeroth's Got Talent", AzerothsTopTalentDB → AzerothsGotTalentDB, AzerothsTopTalentCharDB → AzerothsGotTalentCharDB, /att → /agt, SLASH_AZEROTHSTOPTALENT1 → SLASH_AZEROTHSGOTTALENT1, [ATT] → [AGT]. Syntax verified with luac -p. Committed as 5408d9c.
 
 ## Notes
 
