@@ -72,7 +72,7 @@ IN_PROGRESS
 - [x] Task 11: Add `FindOrCreateLoadout(name)` — iterate `C_ClassTalents.GetConfigIDsBySpecID()` to find existing loadout by name, or call `RequestNewConfig(name)` if not found. Return configID or nil on slot-full failure.
 - [x] Task 12: Add `UpdateLoadoutTalents(configID, importString)` — given a configID, reset its tree and apply talent entries (using existing ImportTalentString + ResetTree/PurchaseRank/SetSelection logic), then `C_ClassTalents.SaveConfig(configID)`. This modifies a loadout's talents without switching to it.
 - [x] Task 13: Add `EnsureLoadouts(specID)` — for each content type (raid, mythicplus) with data in `addon.TalentData[specID].general`, call `FindOrCreateLoadout("AGT Raid"/"AGT M+")`, then `UpdateLoadoutTalents()`, then store configID via `addon:SetLoadoutConfigID()`. Print warning if slot-full.
-- [ ] Task 14: Add `SwitchToLoadout(configID)` — validate config still exists, then `C_ClassTalents.LoadConfig(configID, true)`. Return success/fail.
+- [x] Task 14: Add `SwitchToLoadout(configID)` — validate config still exists, then `C_ClassTalents.LoadConfig(configID, true)`. Return success/fail.
 - [ ] Task 15: Add `EnsureEncounterLoadout(specID, contentType, importString)` — find/create "AGT Current Raid" or "AGT Current M+" loadout, update its talents, store configID, return configID. This is for encounter-specific overrides.
 - [ ] Task 16: Keep existing `ApplyTalentString()` as `ApplyTalentStringDirect()` fallback for when loadout slots are full. Add a wrapper `ApplyTalentString()` that tries loadout-based approach first, falls back to direct manipulation.
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 13: Added `addon:EnsureLoadouts(specID)` to LoadoutManager.lua. Iterates content types (raid, mythicplus) via a `LOADOUT_NAMES` mapping table. For each content type with data in `addon.TalentData[specID].general`, calls `FindOrCreateLoadout` to get/create the named loadout, `UpdateLoadoutTalents` to write talents, and `SetLoadoutConfigID` to persist the config ID. Prints user-visible warnings if loadout creation fails (slots full) or talent update fails. Passed `luac -p` syntax check on all files.
+- Task 14: Added `addon:SwitchToLoadout(configID)` to LoadoutManager.lua. Checks combat lockdown, CanChangeTalents, validates config exists via `C_Traits.GetConfigInfo`, skips if already on the target loadout (`GetActiveConfigID` comparison), then calls `C_ClassTalents.LoadConfig(configID, true)`. Returns true on success or false + error message on failure. Passed `luac -p` syntax check on all files.
 
 ## Notes
 

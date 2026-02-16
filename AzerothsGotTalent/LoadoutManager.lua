@@ -182,6 +182,35 @@ function addon:EnsureLoadouts(specID)
     end
 end
 
+function addon:SwitchToLoadout(configID)
+    if InCombatLockdown() then
+        return false, "Cannot change talents in combat"
+    end
+
+    if not C_ClassTalents.CanChangeTalents() then
+        return false, "Cannot change talents right now"
+    end
+
+    -- Validate the config still exists
+    local configInfo = C_Traits.GetConfigInfo(configID)
+    if not configInfo then
+        return false, "Config ID " .. tostring(configID) .. " no longer exists"
+    end
+
+    -- Skip if already on this loadout
+    local activeConfigID = C_ClassTalents.GetActiveConfigID()
+    if activeConfigID == configID then
+        return true
+    end
+
+    local loaded = C_ClassTalents.LoadConfig(configID, true)
+    if not loaded then
+        return false, "LoadConfig failed for configID " .. tostring(configID)
+    end
+
+    return true
+end
+
 function addon:ApplyTalentString(importString, contentType)
     if state ~= STATE_IDLE then
         return false, "LoadoutManager is busy (state: " .. state .. ")"
