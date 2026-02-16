@@ -1,6 +1,6 @@
 local _, addon = ...
 
-local ADDON_NAME = "AzerothsTopTalent"
+local ADDON_NAME = "Azeroth's Got Talent"
 
 local DB_DEFAULTS = {
     enabled = true,
@@ -14,33 +14,33 @@ local CHAR_DB_DEFAULTS = {
 }
 
 function addon:InitDB()
-    if not AzerothsTopTalentDB then
-        AzerothsTopTalentDB = {}
+    if not AzerothsGotTalentDB then
+        AzerothsGotTalentDB = {}
     end
     for k, v in pairs(DB_DEFAULTS) do
-        if AzerothsTopTalentDB[k] == nil then
+        if AzerothsGotTalentDB[k] == nil then
             if type(v) == "table" then
-                AzerothsTopTalentDB[k] = {}
+                AzerothsGotTalentDB[k] = {}
             else
-                AzerothsTopTalentDB[k] = v
+                AzerothsGotTalentDB[k] = v
             end
         end
     end
-    self.db = AzerothsTopTalentDB
+    self.db = AzerothsGotTalentDB
 
-    if not AzerothsTopTalentCharDB then
-        AzerothsTopTalentCharDB = {}
+    if not AzerothsGotTalentCharDB then
+        AzerothsGotTalentCharDB = {}
     end
     for k, v in pairs(CHAR_DB_DEFAULTS) do
-        if AzerothsTopTalentCharDB[k] == nil then
+        if AzerothsGotTalentCharDB[k] == nil then
             if type(v) == "table" then
-                AzerothsTopTalentCharDB[k] = {}
+                AzerothsGotTalentCharDB[k] = {}
             else
-                AzerothsTopTalentCharDB[k] = v
+                AzerothsGotTalentCharDB[k] = v
             end
         end
     end
-    self.charDB = AzerothsTopTalentCharDB
+    self.charDB = AzerothsGotTalentCharDB
 end
 
 function addon:IsEnabled()
@@ -109,17 +109,17 @@ function addon:InitSettings()
     self.settingsCategory = category
 end
 
-SLASH_AZEROTHSTOPTALENT1 = "/att"
-SlashCmdList["AZEROTHSTOPTALENT"] = function(msg)
+SLASH_AZEROTHSGOTTALENT1 = "/agt"
+SlashCmdList["AZEROTHSGOTTALENT"] = function(msg)
     local cmd = strtrim(msg):lower()
     if cmd == "reset" then
         addon:ClearSuppressions()
-        print("|cff00ccff[ATT]|r Suppressions cleared.")
+        print("|cff00ccff[AGT]|r Suppressions cleared.")
     else
         if addon.settingsCategory then
             Settings.OpenToCategory(addon.settingsCategory:GetID())
         else
-            print("|cff00ccff[ATT]|r Settings not yet initialized.")
+            print("|cff00ccff[AGT]|r Settings not yet initialized.")
         end
     end
 end

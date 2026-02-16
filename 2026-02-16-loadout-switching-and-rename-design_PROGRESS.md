@@ -54,7 +54,7 @@ IN_PROGRESS
 ### Phase 1: Rename (do first to avoid double-work on all subsequent changes)
 
 - [x] Task 1: Rename addon directory from `AzerothsTopTalent/` to `AzerothsGotTalent/` (git mv)
-- [ ] Task 2: Rename .toc file to `AzerothsGotTalent.toc` and update all metadata inside (Title, Author, SavedVariables, SavedVariablesPerCharacter)
+- [x] Task 2: Rename .toc file to `AzerothsGotTalent.toc` and update all metadata inside (Title, Author, SavedVariables, SavedVariablesPerCharacter)
 - [ ] Task 3: Rename references in Settings.lua — `ADDON_NAME`, all `AzerothsTopTalentDB` → `AzerothsGotTalentDB`, all `AzerothsTopTalentCharDB` → `AzerothsGotTalentCharDB`, slash command `/att` → `/agt`, `SLASH_AZEROTHSTOPTALENT1` → `SLASH_AZEROTHSGOTTALENT1`, `SlashCmdList["AZEROTHSTOPTALENT"]` → `SlashCmdList["AZEROTHSGOTTALENT"]`, all `[ATT]` → `[AGT]` print prefixes
 - [ ] Task 4: Rename references in Core.lua — `PRINT_PREFIX` from `[ATT]` to `[AGT]`
 - [ ] Task 5: Rename references in PromptUI.lua — `ATT_SWITCH_TALENTS` → `AGT_SWITCH_TALENTS`, `ATT_GENERAL_CHOICE` → `AGT_GENERAL_CHOICE`
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 1: Renamed addon directory from `AzerothsTopTalent/` to `AzerothsGotTalent/` via `git mv`. All files preserved, git tracks as renames. Committed as f0202b7.
+- Task 2: Renamed .toc file from `AzerothsTopTalent.toc` to `AzerothsGotTalent.toc` via `git mv`. Updated metadata: Title → "Azeroth's Got Talent", Author → AzerothsGotTalent, SavedVariables → AzerothsGotTalentDB, SavedVariablesPerCharacter → AzerothsGotTalentCharDB. Committed as 73ddbe1.
 
 ## Notes
 
