@@ -1,4 +1,4 @@
-# AzerothsTopTalent — Roadmap
+# Azeroth's Got Talent — Roadmap
 
 ## V1.0 (Current)
 
@@ -18,7 +18,7 @@
 - Combat-aware: queues talent switches until out of combat
 - Per-character saved variables tracking last applied builds
 - Settings panel with enable/disable and auto-apply toggles
-- Slash commands: `/att` (settings), `/att reset` (clear suppressions)
+- Slash commands: `/agt` (settings), `/agt reset` (clear suppressions)
 
 ## Future
 

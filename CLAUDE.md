@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-AzerothsTopTalent is a World of Warcraft addon with a Python data pipeline that automatically suggests optimal talent builds based on WarcraftLogs rankings data. The system has two main components:
+Azeroth's Got Talent (AzerothsGotTalent) is a World of Warcraft addon with a Python data pipeline that automatically suggests optimal talent builds based on WarcraftLogs rankings data. The system has two main components:
 
 1. **Python Data Pipeline** (`data_pipeline/`) - Fetches top player talent builds from WarcraftLogs GraphQL API
-2. **WoW Addon** (`AzerothsTopTalent/`) - Detects content type and prompts players to switch talents
+2. **WoW Addon** (`AzerothsGotTalent/`) - Detects content type and prompts players to switch talents
 
 ## Development Commands
 
@@ -37,7 +37,7 @@ Key design decisions:
 - Implements 1-second minimum delay between API requests to respect rate limits
 - Fallback talent extraction for players missing talent import codes
 
-### WoW Addon (`AzerothsTopTalent/`)
+### WoW Addon (`AzerothsGotTalent/`)
 Load order (defined in .toc):
 1. `TalentData.lua` - Generated talent data from pipeline
 2. `ImportExport.lua` - Deserializes Blizzard talent export strings (custom base64, bit reading)
@@ -67,4 +67,4 @@ The pipeline uses WarcraftLogs GraphQL API v2:
 2. Add WarcraftLogs API credentials (obtain from warcraftlogs.com/api/clients)
 3. Install Python dependencies: `uv sync`
 4. Run pipeline: `python -m data_pipeline`
-5. Copy generated `AzerothsTopTalent/TalentData.lua` to WoW addon folder
+5. Copy generated `AzerothsGotTalent/TalentData.lua` to WoW addon folder
