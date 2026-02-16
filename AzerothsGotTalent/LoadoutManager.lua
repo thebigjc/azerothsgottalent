@@ -30,6 +30,30 @@ function addon:GetLoadoutManagerState()
     return state
 end
 
+function addon:FindOrCreateLoadout(name)
+    local specID = PlayerUtil.GetCurrentSpecID()
+    if not specID then
+        return nil
+    end
+
+    local configIDs = C_ClassTalents.GetConfigIDsBySpecID(specID)
+    if configIDs then
+        for _, configID in ipairs(configIDs) do
+            local configInfo = C_Traits.GetConfigInfo(configID)
+            if configInfo and configInfo.name == name then
+                return configID
+            end
+        end
+    end
+
+    local newConfigID = C_ClassTalents.RequestNewConfig(name)
+    if not newConfigID then
+        return nil
+    end
+
+    return newConfigID
+end
+
 function addon:GetCurrentTalentString()
     local configID = C_ClassTalents.GetActiveConfigID()
     if not configID then
