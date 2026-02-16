@@ -242,7 +242,7 @@ function addon:SwitchToLoadout(configID)
     return true
 end
 
-function addon:ApplyTalentString(importString, contentType)
+function addon:ApplyTalentStringDirect(importString, contentType)
     if state ~= STATE_IDLE then
         return false, "LoadoutManager is busy (state: " .. state .. ")"
     end
@@ -300,6 +300,25 @@ function addon:ApplyTalentString(importString, contentType)
     end)
 
     return true
+end
+
+function addon:ApplyTalentString(importString, contentType)
+    local specID = PlayerUtil.GetCurrentSpecID()
+    if specID then
+        local configID = self:GetLoadoutConfigID(specID, contentType)
+        if configID then
+            local ok, err = self:SwitchToLoadout(configID)
+            if ok then
+                if self.OnTalentApplySuccess then
+                    self:OnTalentApplySuccess(contentType)
+                end
+                return true
+            end
+            -- Loadout switch failed (config deleted, etc.) — fall back to direct
+        end
+    end
+
+    return self:ApplyTalentStringDirect(importString, contentType)
 end
 
 local eventFrame = CreateFrame("Frame")
