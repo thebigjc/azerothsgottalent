@@ -153,6 +153,35 @@ function addon:UpdateLoadoutTalents(configID, importString)
     return true
 end
 
+local LOADOUT_NAMES = {
+    raid = "AGT Raid",
+    mythicplus = "AGT M+",
+}
+
+function addon:EnsureLoadouts(specID)
+    local specData = addon.TalentData and addon.TalentData[specID]
+    if not specData or not specData.general then
+        return
+    end
+
+    for contentType, loadoutName in pairs(LOADOUT_NAMES) do
+        local buildData = specData.general[contentType]
+        if buildData and buildData.talentCode and buildData.talentCode ~= "" then
+            local configID = self:FindOrCreateLoadout(loadoutName)
+            if configID then
+                local ok, err = self:UpdateLoadoutTalents(configID, buildData.talentCode)
+                if ok then
+                    self:SetLoadoutConfigID(specID, contentType, configID)
+                else
+                    print("|cff00ccff[AGT]|r Failed to update " .. loadoutName .. " loadout: " .. (err or "unknown error"))
+                end
+            else
+                print("|cff00ccff[AGT]|r Could not create " .. loadoutName .. " loadout (slots may be full).")
+            end
+        end
+    end
+end
+
 function addon:ApplyTalentString(importString, contentType)
     if state ~= STATE_IDLE then
         return false, "LoadoutManager is busy (state: " .. state .. ")"
