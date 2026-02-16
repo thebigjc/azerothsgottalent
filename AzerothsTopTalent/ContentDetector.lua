@@ -2,7 +2,6 @@ local _, addon = ...
 
 local CONTENT_MYTHICPLUS = "mythicplus"
 local CONTENT_RAID = "raid"
-local DIFFICULTY_MYTHIC_KEYSTONE = 8
 
 local lastPromptedKey = nil
 local contentDetectorCallback = nil
@@ -36,11 +35,11 @@ local function NotifyContentDetected(contentType, encounterID)
 end
 
 local function EvaluateCurrentZone()
-    local _, _, difficultyID, _, _, _, _, instanceID = GetInstanceInfo()
-    local instanceType = select(2, GetInstanceInfo())
+    local instanceName, instanceType = select(1, GetInstanceInfo())
 
-    if instanceType == "party" and difficultyID == DIFFICULTY_MYTHIC_KEYSTONE then
-        NotifyContentDetected(CONTENT_MYTHICPLUS)
+    if instanceType == "party" then
+        local encounterID = addon.EncounterByName and addon.EncounterByName[instanceName]
+        NotifyContentDetected(CONTENT_MYTHICPLUS, encounterID)
     elseif instanceType == "raid" then
         NotifyContentDetected(CONTENT_RAID)
     end
