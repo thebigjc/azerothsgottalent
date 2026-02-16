@@ -95,6 +95,6 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         end
     elseif event == "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" then
         lastPromptedKey = nil
-        EvaluateCurrentZone()
+        NotifyContentDetected("general_choice")
     end
 end)
