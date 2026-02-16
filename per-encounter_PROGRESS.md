@@ -96,8 +96,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 2.1d: Add `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` handler: reset `lastPromptedKey`, notify with `contentType = "general_choice"` and nil encounterID.
 - [x] Task 2.1e: Update `ENCOUNTER_START` handler to pass encounterID from event payload.
 - [x] Task 2.1f: Extend `GetPromptKey()` to include optional encounterID: `"specID:contentType:encounterID"`.
-- [ ] Task 2.2a: Add `ATT_GENERAL_CHOICE` StaticPopup dialog in `PromptUI.lua` with 3 buttons: "Raid Build" (OnAccept), "Keep Current" (OnCancel), "M+ Build" (OnAlt). Timeout 30s. Uses `pendingGeneralChoice` table.
-- [ ] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
+- [x] Task 2.2a: Add `ATT_GENERAL_CHOICE` StaticPopup dialog in `PromptUI.lua` with 3 buttons: "Raid Build" (OnAccept), "Keep Current" (OnCancel), "M+ Build" (OnAlt). Timeout 30s. Uses `pendingGeneralChoice` table.
+- [x] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
 - [ ] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
 - [ ] Task 2.2d: Update `ShowTalentPrompt` to accept encounter-specific context for display text (e.g., "Switch to Plexus Sentinel talents?").
 - [ ] Task 2.3a: Replace `LookupTalentData` in `Core.lua` with `LookupGeneralBuild(specID, contentType)` → `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` → `addon.TalentData[specID].encounters[encounterID]`.
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.1e: Updated `ENCOUNTER_START` handler to extract `encounterID` (first arg from event payload) and pass it to `NotifyContentDetected(CONTENT_RAID, encounterID)`. Previously ignored the encounterID.
+- Task 2.2a + 2.2b: Added `ATT_GENERAL_CHOICE` StaticPopup dialog in PromptUI.lua with 3 buttons ("Raid Build" / "Keep Current" / "M+ Build"), `pendingGeneralChoice` table, and `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function. Both buttons use the combat-safe pattern (InCombatLockdown check with QueueCombatSwitch fallback).
 
 ## Notes
 

@@ -2,8 +2,10 @@ local _, addon = ...
 
 local AUTO_DISMISS_TIMEOUT = 30
 local POPUP_NAME = "ATT_SWITCH_TALENTS"
+local GENERAL_CHOICE_POPUP = "ATT_GENERAL_CHOICE"
 
 local pendingSwitch = nil
+local pendingGeneralChoice = nil
 
 local function GetContentLabel(contentType)
     if contentType == "mythicplus" then
@@ -48,6 +50,45 @@ StaticPopupDialogs[POPUP_NAME] = {
     preferredIndex = 3,
 }
 
+StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
+    text = "Your %s talents don't match a recommended build.\nChoose a build:",
+    button1 = "Raid Build",
+    button2 = "Keep Current",
+    button3 = "M+ Build",
+    OnAccept = function()
+        if pendingGeneralChoice then
+            local pg = pendingGeneralChoice
+            pendingGeneralChoice = nil
+            if InCombatLockdown() then
+                addon:QueueCombatSwitch(pg.raidCode, "raid")
+            else
+                addon:ApplyTalentString(pg.raidCode, "raid")
+            end
+        end
+    end,
+    OnCancel = function()
+        pendingGeneralChoice = nil
+    end,
+    OnAlt = function()
+        if pendingGeneralChoice then
+            local pg = pendingGeneralChoice
+            pendingGeneralChoice = nil
+            if InCombatLockdown() then
+                addon:QueueCombatSwitch(pg.mplusCode, "mythicplus")
+            else
+                addon:ApplyTalentString(pg.mplusCode, "mythicplus")
+            end
+        end
+    end,
+    timeout = AUTO_DISMISS_TIMEOUT,
+    OnTimeout = function()
+        pendingGeneralChoice = nil
+    end,
+    whileDead = false,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
 function addon:ShowTalentPrompt(contentType, specID, talentCode)
     if StaticPopup_Visible(POPUP_NAME) then
         StaticPopup_Hide(POPUP_NAME)
@@ -63,6 +104,23 @@ function addon:ShowTalentPrompt(contentType, specID, talentCode)
     }
 
     StaticPopup_Show(POPUP_NAME, contentLabel, specName or "Unknown", className or "Unknown")
+end
+
+function addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)
+    if StaticPopup_Visible(GENERAL_CHOICE_POPUP) then
+        StaticPopup_Hide(GENERAL_CHOICE_POPUP)
+    end
+
+    local _, specName, _, _, _, className = GetSpecializationInfoByID(specID)
+    local label = (specName or "Unknown") .. " " .. (className or "Unknown")
+
+    pendingGeneralChoice = {
+        specID = specID,
+        raidCode = raidCode,
+        mplusCode = mplusCode,
+    }
+
+    StaticPopup_Show(GENERAL_CHOICE_POPUP, label)
 end
 
 function addon:HideTalentPrompt()
