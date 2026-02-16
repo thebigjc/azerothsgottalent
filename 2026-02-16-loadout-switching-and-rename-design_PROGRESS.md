@@ -70,7 +70,7 @@ IN_PROGRESS
 ### Phase 3: LoadoutManager.lua — Loadout CRUD rewrite
 
 - [x] Task 11: Add `FindOrCreateLoadout(name)` — iterate `C_ClassTalents.GetConfigIDsBySpecID()` to find existing loadout by name, or call `RequestNewConfig(name)` if not found. Return configID or nil on slot-full failure.
-- [ ] Task 12: Add `UpdateLoadoutTalents(configID, importString)` — given a configID, reset its tree and apply talent entries (using existing ImportTalentString + ResetTree/PurchaseRank/SetSelection logic), then `C_ClassTalents.SaveConfig(configID)`. This modifies a loadout's talents without switching to it.
+- [x] Task 12: Add `UpdateLoadoutTalents(configID, importString)` — given a configID, reset its tree and apply talent entries (using existing ImportTalentString + ResetTree/PurchaseRank/SetSelection logic), then `C_ClassTalents.SaveConfig(configID)`. This modifies a loadout's talents without switching to it.
 - [ ] Task 13: Add `EnsureLoadouts(specID)` — for each content type (raid, mythicplus) with data in `addon.TalentData[specID].general`, call `FindOrCreateLoadout("AGT Raid"/"AGT M+")`, then `UpdateLoadoutTalents()`, then store configID via `addon:SetLoadoutConfigID()`. Print warning if slot-full.
 - [ ] Task 14: Add `SwitchToLoadout(configID)` — validate config still exists, then `C_ClassTalents.LoadConfig(configID, true)`. Return success/fail.
 - [ ] Task 15: Add `EnsureEncounterLoadout(specID, contentType, importString)` — find/create "AGT Current Raid" or "AGT Current M+" loadout, update its talents, store configID, return configID. This is for encounter-specific overrides.
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 11: Added `addon:FindOrCreateLoadout(name)` to LoadoutManager.lua. Iterates `C_ClassTalents.GetConfigIDsBySpecID()` to find existing loadout by name match via `C_Traits.GetConfigInfo()`, or creates a new one via `C_ClassTalents.RequestNewConfig(name)`. Returns configID or nil on slot-full failure. Passed `luac -p` syntax check.
+- Task 12: Added `addon:UpdateLoadoutTalents(configID, importString)` to LoadoutManager.lua. Uses `ImportTalentString` to parse the import string, gets the treeID from the target configID's config info, resets the tree, applies talents (SetSelection + PurchaseRank), then calls `C_ClassTalents.SaveConfig(configID)`. Returns true on success, false+error on failure. Passed `luac -p` syntax check.
 
 ## Notes
 

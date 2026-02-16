@@ -117,6 +117,42 @@ function addon:HasMatchingBuild(talentCode)
     return true
 end
 
+function addon:UpdateLoadoutTalents(configID, importString)
+    local importResult, err = self:ImportTalentString(importString)
+    if not importResult then
+        return false, err
+    end
+
+    local configInfo = C_Traits.GetConfigInfo(configID)
+    if not configInfo or not configInfo.treeIDs or #configInfo.treeIDs == 0 then
+        return false, "Invalid config or no talent tree"
+    end
+    local treeID = configInfo.treeIDs[1]
+
+    local entries = importResult.entries
+
+    C_Traits.ResetTree(configID, treeID)
+
+    for _, entry in ipairs(entries) do
+        if entry.ranksPurchased > 0 then
+            local nodeInfo = C_Traits.GetNodeInfo(configID, entry.nodeID)
+            if nodeInfo and #nodeInfo.entryIDs > 1 and entry.selectionEntryID then
+                C_Traits.SetSelection(configID, entry.nodeID, entry.selectionEntryID)
+            end
+            for rank = 1, entry.ranksPurchased do
+                C_Traits.PurchaseRank(configID, entry.nodeID)
+            end
+        end
+    end
+
+    local saved = C_ClassTalents.SaveConfig(configID)
+    if not saved then
+        return false, "SaveConfig failed for configID " .. tostring(configID)
+    end
+
+    return true
+end
+
 function addon:ApplyTalentString(importString, contentType)
     if state ~= STATE_IDLE then
         return false, "LoadoutManager is busy (state: " .. state .. ")"
