@@ -1,4 +1,4 @@
-from data_pipeline.models import SpecBuildResult, TalentBuild
+from data_pipeline.models import EncounterBuildResult, SpecBuildResult, TalentBuild
 
 
 def test_talent_build_roundtrip():
@@ -43,3 +43,25 @@ def test_spec_build_result_default_all_builds():
     }
     restored = SpecBuildResult.from_dict(d)
     assert restored.all_builds == []
+
+
+def test_encounter_build_result_roundtrip():
+    best = TalentBuild(talent_code="C4DAAx", count=8, popularity=40.0)
+    result = EncounterBuildResult(
+        encounter_id=3129,
+        encounter_name="Plexus Sentinel",
+        content_type="raid",
+        spec_id=250,
+        best_build=best,
+        sample_size=20,
+    )
+    d = result.to_dict()
+    assert d["encounter_id"] == 3129
+    assert d["encounter_name"] == "Plexus Sentinel"
+    assert d["content_type"] == "raid"
+    assert d["spec_id"] == 250
+    assert d["best_build"]["talent_code"] == "C4DAAx"
+    assert d["sample_size"] == 20
+
+    restored = EncounterBuildResult.from_dict(d)
+    assert restored == result

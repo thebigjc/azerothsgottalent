@@ -86,3 +86,34 @@ class SpecBuildResult:
             sample_size=d["sample_size"],
             all_builds=[TalentBuild.from_dict(b) for b in d.get("all_builds", [])],
         )
+
+
+@dataclass(frozen=True)
+class EncounterBuildResult:
+    encounter_id: int
+    encounter_name: str
+    content_type: str
+    spec_id: int
+    best_build: TalentBuild
+    sample_size: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "encounter_id": self.encounter_id,
+            "encounter_name": self.encounter_name,
+            "content_type": self.content_type,
+            "spec_id": self.spec_id,
+            "best_build": self.best_build.to_dict(),
+            "sample_size": self.sample_size,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> EncounterBuildResult:
+        return cls(
+            encounter_id=d["encounter_id"],
+            encounter_name=d["encounter_name"],
+            content_type=d["content_type"],
+            spec_id=d["spec_id"],
+            best_build=TalentBuild.from_dict(d["best_build"]),
+            sample_size=d["sample_size"],
+        )

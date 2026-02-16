@@ -5,7 +5,7 @@ from typing import Any
 
 from data_pipeline.api_client import WCLClient
 from data_pipeline.models import RankedPlayer
-from data_pipeline.queries import FIGHT_TALENT_CODE_QUERY, TALENT_IMPORT_CODE_QUERY
+from data_pipeline.queries import FIGHT_TALENT_CODE_QUERY, TALENT_IMPORT_CODE_QUERY, build_batch_talent_query
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +34,9 @@ def extract_missing_talent_codes(
 
         actors = _build_actor_map(report_data)
 
+        # Collect all players with valid actor IDs and fight IDs for batching
+        batch_requests: list[tuple[RankedPlayer, int, int]] = []
+
         for player in report_players:
             key = (player.name, player.encounter_id)
             if key in resolved:
@@ -52,20 +55,39 @@ def extract_missing_talent_codes(
                 )
                 continue
 
-            talent_code = _fetch_fight_talent_code(
-                client, report_code, fight_id, actor_id,
-            )
-            if talent_code:
-                resolved[key] = RankedPlayer(
-                    name=player.name,
-                    class_name=player.class_name,
-                    spec_name=player.spec_name,
-                    talent_import_code=talent_code,
-                    rank_percent=player.rank_percent,
-                    encounter_id=player.encounter_id,
-                    report_code=player.report_code,
-                    fight_id=player.fight_id,
-                )
+            batch_requests.append((player, fight_id, actor_id))
+
+        # Process in batches of 10
+        for i in range(0, len(batch_requests), 10):
+            batch = batch_requests[i:i+10]
+            player_fights = [(fight_id, actor_id) for _, fight_id, actor_id in batch]
+
+            query = build_batch_talent_query(report_code, player_fights)
+            if not query:
+                continue
+
+            data = client.query_raw(query)
+            report_result = data.get("reportData", {}).get("report", {})
+
+            for j, (player, fight_id, actor_id) in enumerate(batch):
+                alias = f"f{j}"
+                fights = report_result.get(alias, [])
+                if not fights:
+                    continue
+
+                talent_code = fights[0].get("talentImportCode", "")
+                if isinstance(talent_code, str) and talent_code.strip():
+                    key = (player.name, player.encounter_id)
+                    resolved[key] = RankedPlayer(
+                        name=player.name,
+                        class_name=player.class_name,
+                        spec_name=player.spec_name,
+                        talent_import_code=talent_code.strip(),
+                        rank_percent=player.rank_percent,
+                        encounter_id=player.encounter_id,
+                        report_code=player.report_code,
+                        fight_id=player.fight_id,
+                    )
 
     log.info("Resolved %d/%d missing talent codes via reports", len(resolved), len(missing))
 

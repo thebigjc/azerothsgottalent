@@ -72,6 +72,10 @@ class WCLClient:
 
         raise WCLClientError("Exhausted retries without a response")
 
+    def query_raw(self, graphql_query: str) -> dict[str, Any]:
+        """Execute a raw GraphQL query without variables (for dynamically built queries)."""
+        return self.query(graphql_query, None)
+
     def _throttle(self) -> None:
         elapsed = time.monotonic() - self._last_request_time
         if elapsed < _MIN_DELAY:

@@ -21,7 +21,8 @@ query EncounterRankings(
   $className: String!,
   $specName: String!,
   $metric: CharacterRankingMetricType,
-  $page: Int
+  $page: Int,
+  $partition: Int
 ) {
   worldData {
     encounter(id: $encounterId) {
@@ -30,6 +31,7 @@ query EncounterRankings(
         specName: $specName,
         metric: $metric,
         page: $page,
+        partition: $partition,
         includeCombatantInfo: true
       )
     }
@@ -78,3 +80,33 @@ query RateLimit {
   }
 }
 """
+
+def build_batch_talent_query(report_code: str, player_fights: list[tuple[int, int]]) -> str:
+    """Build a GraphQL query to fetch multiple talent codes in one request.
+
+    Args:
+        report_code: The report code
+        player_fights: List of (fight_id, actor_id) tuples
+
+    Returns:
+        GraphQL query string with aliased fight queries
+    """
+    if not player_fights:
+        return ""
+
+    fight_queries = []
+    for i, (fight_id, actor_id) in enumerate(player_fights[:10]):  # Limit to 10 per batch
+        alias = f"f{i}"
+        fight_queries.append(
+            f'{alias}: fights(fightIDs: [{fight_id}]) {{ talentImportCode(actorID: {actor_id}) }}'
+        )
+
+    return f"""
+    query BatchTalentCodes {{
+      reportData {{
+        report(code: "{report_code}") {{
+          {" ".join(fight_queries)}
+        }}
+      }}
+    }}
+    """

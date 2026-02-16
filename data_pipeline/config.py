@@ -8,9 +8,9 @@ from dotenv import load_dotenv
 
 _DEFAULT_TOKEN_URL = "https://www.warcraftlogs.com/oauth/token"
 _DEFAULT_API_URL = "https://www.warcraftlogs.com/api/v2/client"
-_DEFAULT_RAID_ZONE_ID = 42
-_DEFAULT_MPLUS_ZONE_ID = 43
-_DEFAULT_TOP_N = 50
+_DEFAULT_RAID_ZONE_ID = 44  # Manaforge Omega
+_DEFAULT_MPLUS_ZONE_ID = 45  # Mythic+ Season 3
+_DEFAULT_TOP_N = 20
 
 
 def _default_output_path() -> Path:
