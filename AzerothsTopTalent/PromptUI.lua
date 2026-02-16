@@ -7,6 +7,14 @@ local GENERAL_CHOICE_POPUP = "ATT_GENERAL_CHOICE"
 local pendingSwitch = nil
 local pendingGeneralChoice = nil
 
+local function ApplyBuildSafe(talentCode, contentType)
+    if InCombatLockdown() then
+        addon:QueueCombatSwitch(talentCode, contentType)
+    else
+        addon:ApplyTalentString(talentCode, contentType)
+    end
+end
+
 local function GetContentLabel(contentType)
     if contentType == "mythicplus" then
         return "Mythic+"
@@ -25,11 +33,7 @@ StaticPopupDialogs[POPUP_NAME] = {
         if pendingSwitch then
             local ps = pendingSwitch
             pendingSwitch = nil
-            if InCombatLockdown() then
-                addon:QueueCombatSwitch(ps.talentCode, ps.contentType)
-            else
-                addon:ApplyTalentString(ps.talentCode, ps.contentType)
-            end
+            ApplyBuildSafe(ps.talentCode, ps.contentType)
         end
     end,
     OnCancel = function()
@@ -59,11 +63,7 @@ StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
         if pendingGeneralChoice then
             local pg = pendingGeneralChoice
             pendingGeneralChoice = nil
-            if InCombatLockdown() then
-                addon:QueueCombatSwitch(pg.raidCode, "raid")
-            else
-                addon:ApplyTalentString(pg.raidCode, "raid")
-            end
+            ApplyBuildSafe(pg.raidCode, "raid")
         end
     end,
     OnCancel = function()
@@ -73,11 +73,7 @@ StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
         if pendingGeneralChoice then
             local pg = pendingGeneralChoice
             pendingGeneralChoice = nil
-            if InCombatLockdown() then
-                addon:QueueCombatSwitch(pg.mplusCode, "mythicplus")
-            else
-                addon:ApplyTalentString(pg.mplusCode, "mythicplus")
-            end
+            ApplyBuildSafe(pg.mplusCode, "mythicplus")
         end
     end,
     timeout = AUTO_DISMISS_TIMEOUT,
