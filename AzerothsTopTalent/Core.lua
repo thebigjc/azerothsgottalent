@@ -212,6 +212,13 @@ coreFrame:SetScript("OnEvent", function(self, event, ...)
         if not talentsReady then
             talentsReady = true
             DebugPrint("Talent system ready")
+            -- Check talents on login after a short delay to ensure all data is loaded
+            C_Timer.After(1, function()
+                local specID = GetSpecializationInfo(GetSpecialization() or 0)
+                if specID then
+                    OnContentDetected("general_choice", specID, nil)
+                end
+            end)
         end
     end
 end)

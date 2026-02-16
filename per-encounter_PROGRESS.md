@@ -3,7 +3,7 @@
 Started: Mon Feb 16 11:32:57 AM EST 2026
 
 ## Status
-IN_PROGRESS
+RALPH_DONE
 
 ## Analysis
 
@@ -101,18 +101,20 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
 - [x] Task 2.2d: Update `ShowTalentPrompt` to accept encounter-specific context for display text (e.g., "Switch to Plexus Sentinel talents?").
 - [x] Task 2.3a: Replace `LookupTalentData` in `Core.lua` with `LookupGeneralBuild(specID, contentType)` → `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` → `addon.TalentData[specID].encounters[encounterID]`.
-- [ ] Task 2.3b: Replace `OnContentDetected` with 3-way dispatch: `general_choice` → `HandleGeneralChoice`, encounterID present → `HandleEncounterBuild` (with fallback to general), else → `HandleGeneralBuild`.
-- [ ] Task 2.3c: Implement suppression keys: `specID:general_choice`, `specID:encounter:ENCOUNTER_ID`, `specID:raid`, `specID:mythicplus`.
-- [ ] Task 2.3d: Update `OnTalentApplySuccess` to use new lookup functions (`LookupGeneralBuild`/`LookupEncounterBuild`).
-- [ ] Task 2.4: In `TRAIT_CONFIG_LIST_UPDATED` handler, after `talentsReady = true`, trigger general choice check with 1-second `C_Timer.After` delay calling `OnContentDetected("general_choice", specID, nil)`.
+- [x] Task 2.3b: Replace `OnContentDetected` with 3-way dispatch: `general_choice` → `HandleGeneralChoice`, encounterID present → `HandleEncounterBuild` (with fallback to general), else → `HandleGeneralBuild`.
+- [x] Task 2.3c: Implement suppression keys: `specID:general_choice`, `specID:encounter:ENCOUNTER_ID`, `specID:raid`, `specID:mythicplus`.
+- [x] Task 2.3d: Update `OnTalentApplySuccess` to use new lookup functions (`LookupGeneralBuild`/`LookupEncounterBuild`).
+- [x] Task 2.4: In `TRAIT_CONFIG_LIST_UPDATED` handler, after `talentsReady = true`, trigger general choice check with 1-second `C_Timer.After` delay calling `OnContentDetected("general_choice", specID, nil)`.
 
 ### Phase 3: Verification
 
-- [ ] Task 3.1: Run `uv run pytest tests/ -v` — all tests must pass.
-- [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
+- [x] Task 3.1: Run `uv run pytest tests/ -v` — all tests must pass.
+- [x] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.3b: Replaced monolithic `OnContentDetected` with 3-way dispatch: `HandleGeneralChoice(specID)` for login/spec-change (checks both raid and M+ general builds, shows 3-button prompt if neither matches), `HandleEncounterBuild(specID, encounterID)` for per-encounter builds (with fallback to general build via EncounterInfo type lookup), and `HandleGeneralBuild(specID, contentType)` for general content detection (same as old behavior). Suppression keys: `general_choice`, `encounter:ENCOUNTER_ID`, and existing `raid`/`mythicplus`. All 41 tests pass, all Lua syntax checks pass.
+- Task 2.4: Added 1-second `C_Timer.After` login trigger in `TRAIT_CONFIG_LIST_UPDATED` handler. After `talentsReady = true`, schedules `OnContentDetected("general_choice", specID, nil)` to check if current talents match any recommended build on login.
+- Tasks 2.3b, 2.3c, 2.3d: Verified already implemented from prior iteration (checkboxes updated).
+- Tasks 3.1, 3.2: Verified — all 41 pytest tests pass, all 7 Lua files pass syntax check.
 
 ## Notes
 
