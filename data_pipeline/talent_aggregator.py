@@ -5,7 +5,13 @@ from collections import Counter
 from typing import Any
 
 from data_pipeline.api_client import WCLClient
-from data_pipeline.models import RankedPlayer, SpecBuildResult, TalentBuild
+from data_pipeline.models import (
+    EncounterBuildResult,
+    EncounterInfo,
+    RankedPlayer,
+    SpecBuildResult,
+    TalentBuild,
+)
 from data_pipeline.specs import SpecInfo
 
 log = logging.getLogger(__name__)
@@ -153,3 +159,60 @@ def aggregate_builds(
         sample_size=total,
         all_builds=all_builds,
     )
+
+
+def aggregate_per_encounter(
+    spec: SpecInfo,
+    content_type: str,
+    players: list[RankedPlayer],
+    encounters: list[EncounterInfo],
+    client: WCLClient | None = None,
+) -> list[EncounterBuildResult]:
+    """Aggregate talent builds per encounter.
+
+    Groups players by encounter_id, finds the best build for each group,
+    and returns one EncounterBuildResult per encounter that has a valid build.
+    """
+    encounter_map = {enc.id: enc for enc in encounters}
+
+    # Group players by encounter_id
+    players_by_encounter: dict[int, list[RankedPlayer]] = {}
+    for p in players:
+        players_by_encounter.setdefault(p.encounter_id, []).append(p)
+
+    results: list[EncounterBuildResult] = []
+    for encounter_id, encounter_players in players_by_encounter.items():
+        enc_info = encounter_map.get(encounter_id)
+        if enc_info is None:
+            log.warning(
+                "Unknown encounter_id %d for %s %s — skipping",
+                encounter_id, spec.class_name, spec.spec_name,
+            )
+            continue
+
+        best = _find_best_build(encounter_players, client)
+        if best is None:
+            log.debug(
+                "No valid build for %s %s encounter %r — skipping",
+                spec.class_name, spec.spec_name, enc_info.name,
+            )
+            continue
+
+        sample_size = len([p for p in encounter_players if p.talent_hash])
+        results.append(
+            EncounterBuildResult(
+                encounter_id=encounter_id,
+                encounter_name=enc_info.name,
+                content_type=content_type,
+                spec_id=spec.spec_id,
+                best_build=best,
+                sample_size=sample_size,
+            )
+        )
+        log.info(
+            "%s %s encounter %r: best build used by %d/%d players (%.1f%%)",
+            spec.class_name, spec.spec_name, enc_info.name,
+            best.count, sample_size, best.popularity,
+        )
+
+    return results

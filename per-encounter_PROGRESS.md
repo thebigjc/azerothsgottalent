@@ -78,7 +78,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 1.1b: Add roundtrip test for `EncounterBuildResult` in `tests/test_models.py` following existing test patterns.
 - [x] Task 1.2a: Extract core counting logic from `aggregate_builds()` into `_find_best_build(players, client) -> TalentBuild | None` in `talent_aggregator.py`. This helper does hash counting, import-code resolution (including the lazy `extract_missing_talent_codes` fallback), and returns the best `TalentBuild`.
 - [x] Task 1.2b: Refactor `aggregate_builds()` to call `_find_best_build()` instead of duplicating the logic. Verify no behavior change.
-- [ ] Task 1.2c: Add `aggregate_per_encounter()` function that groups players by `encounter_id`, calls `_find_best_build()` for each group, and returns `list[EncounterBuildResult]`. Needs encounters list param for name/content_type lookup.
+- [x] Task 1.2c: Add `aggregate_per_encounter()` function that groups players by `encounter_id`, calls `_find_best_build()` for each group, and returns `list[EncounterBuildResult]`. Needs encounters list param for name/content_type lookup.
 - [ ] Task 1.2d: Create `tests/test_talent_aggregator.py` with tests: mock `RankedPlayer` lists spanning 2 encounters, verify per-encounter results; test empty encounter group; test that `_find_best_build` refactor didn't break general aggregation.
 - [ ] Task 1.3a: Update `save_cache()` to accept `encounter_results: list[EncounterBuildResult]` param (default empty list for backward compat), store under `"encounter_results"` key in JSON.
 - [ ] Task 1.3b: Update `load_cache()` to return 3-tuple: `(results, encounter_results, completed_keys)`. Old caches without `encounter_results` load gracefully as empty list.
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 1.2a + 1.2b: Extracted `_find_best_build(players, client) -> TalentBuild | None` and `_collect_all_builds(players, client) -> tuple[list[TalentBuild], int]` helpers from `aggregate_builds()`. `_find_best_build` returns the single best build (early return, for per-encounter use). `_collect_all_builds` returns all valid builds sorted by popularity (preserves `all_builds` for `SpecBuildResult`). Refactored `aggregate_builds()` to delegate to `_collect_all_builds`. All 11 tests pass.
+- Task 1.2c: Added `aggregate_per_encounter(spec, content_type, players, encounters, client)` function to `talent_aggregator.py`. Groups players by `encounter_id`, builds encounter_id→EncounterInfo map for name/type lookup, calls `_find_best_build()` per group, returns `list[EncounterBuildResult]`. Handles unknown encounter_ids and empty groups gracefully. All 11 existing tests pass.
 
 ## Notes
 
