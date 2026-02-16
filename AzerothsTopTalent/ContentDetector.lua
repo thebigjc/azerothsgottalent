@@ -81,10 +81,10 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
     elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
         EvaluateCurrentZone()
     elseif event == "ENCOUNTER_START" then
-        local _, _, difficultyID = ...
+        local encounterID = ...
         local instanceType = select(2, GetInstanceInfo())
         if instanceType == "raid" then
-            NotifyContentDetected(CONTENT_RAID)
+            NotifyContentDetected(CONTENT_RAID, encounterID)
         end
     elseif event == "READY_CHECK" then
         local encounterID = ScanForBoss()
