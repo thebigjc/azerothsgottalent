@@ -98,8 +98,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [x] Task 2.1f: Extend `GetPromptKey()` to include optional encounterID: `"specID:contentType:encounterID"`.
 - [x] Task 2.2a: Add `ATT_GENERAL_CHOICE` StaticPopup dialog in `PromptUI.lua` with 3 buttons: "Raid Build" (OnAccept), "Keep Current" (OnCancel), "M+ Build" (OnAlt). Timeout 30s. Uses `pendingGeneralChoice` table.
 - [x] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
-- [ ] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
-- [ ] Task 2.2d: Update `ShowTalentPrompt` to accept encounter-specific context for display text (e.g., "Switch to Plexus Sentinel talents?").
+- [x] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
+- [x] Task 2.2d: Update `ShowTalentPrompt` to accept encounter-specific context for display text (e.g., "Switch to Plexus Sentinel talents?").
 - [ ] Task 2.3a: Replace `LookupTalentData` in `Core.lua` with `LookupGeneralBuild(specID, contentType)` → `addon.TalentData[specID].general[contentType]` and `LookupEncounterBuild(specID, encounterID)` → `addon.TalentData[specID].encounters[encounterID]`.
 - [ ] Task 2.3b: Replace `OnContentDetected` with 3-way dispatch: `general_choice` → `HandleGeneralChoice`, encounterID present → `HandleEncounterBuild` (with fallback to general), else → `HandleGeneralBuild`.
 - [ ] Task 2.3c: Implement suppression keys: `specID:general_choice`, `specID:encounter:ENCOUNTER_ID`, `specID:raid`, `specID:mythicplus`.
@@ -112,7 +112,7 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 2.2a + 2.2b: Added `ATT_GENERAL_CHOICE` StaticPopup dialog in PromptUI.lua with 3 buttons ("Raid Build" / "Keep Current" / "M+ Build"), `pendingGeneralChoice` table, and `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function. Both buttons use the combat-safe pattern (InCombatLockdown check with QueueCombatSwitch fallback).
+- Task 2.2d: Added optional `encounterName` parameter to `ShowTalentPrompt` in PromptUI.lua. When provided (e.g., "Plexus Sentinel"), it overrides the generic content type label ("Raid"/"Mythic+") in the popup text. Existing call site passes nil, preserving current behavior. Task 2.3b will use this when calling from `HandleEncounterBuild`.
 
 ## Notes
 

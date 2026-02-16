@@ -85,13 +85,13 @@ StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
     preferredIndex = 3,
 }
 
-function addon:ShowTalentPrompt(contentType, specID, talentCode)
+function addon:ShowTalentPrompt(contentType, specID, talentCode, encounterName)
     if StaticPopup_Visible(POPUP_NAME) then
         StaticPopup_Hide(POPUP_NAME)
     end
 
     local _, specName, _, _, _, className = GetSpecializationInfoByID(specID)
-    local contentLabel = GetContentLabel(contentType)
+    local contentLabel = encounterName or GetContentLabel(contentType)
 
     pendingSwitch = {
         contentType = contentType,
