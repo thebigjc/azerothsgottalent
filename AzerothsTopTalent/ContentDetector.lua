@@ -7,7 +7,10 @@ local DIFFICULTY_MYTHIC_KEYSTONE = 8
 local lastPromptedKey = nil
 local contentDetectorCallback = nil
 
-local function GetPromptKey(specID, contentType)
+local function GetPromptKey(specID, contentType, encounterID)
+    if encounterID then
+        return specID .. ":" .. contentType .. ":" .. encounterID
+    end
     return specID .. ":" .. contentType
 end
 
@@ -15,20 +18,20 @@ local function GetCurrentSpecID()
     return GetSpecializationInfo(GetSpecialization() or 0)
 end
 
-local function NotifyContentDetected(contentType)
+local function NotifyContentDetected(contentType, encounterID)
     local specID = GetCurrentSpecID()
     if not specID then
         return
     end
 
-    local key = GetPromptKey(specID, contentType)
+    local key = GetPromptKey(specID, contentType, encounterID)
     if key == lastPromptedKey then
         return
     end
     lastPromptedKey = key
 
     if contentDetectorCallback then
-        contentDetectorCallback(contentType, specID)
+        contentDetectorCallback(contentType, specID, encounterID)
     end
 end
 

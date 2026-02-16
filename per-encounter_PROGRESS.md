@@ -90,12 +90,12 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 
 ### Phase 2: Addon Changes
 
-- [ ] Task 2.1a: Update `ContentDetector.lua` callback signature to `callback(contentType, specID, encounterID)` where encounterID is nil for general triggers. Update all existing `NotifyContentDetected` call sites.
+- [x] Task 2.1a: Update `ContentDetector.lua` callback signature to `callback(contentType, specID, encounterID)` where encounterID is nil for general triggers. Update all existing `NotifyContentDetected` call sites.
 - [ ] Task 2.1b: Register `READY_CHECK` event in `ContentDetector.lua`. On ready check: scan `boss1`-`boss5` via `UnitName`, look up in `addon.EncounterByName`, notify with encounterID if found, else general raid.
 - [ ] Task 2.1c: Update `ZONE_CHANGED_NEW_AREA`/`PLAYER_ENTERING_WORLD` handler: detect `instanceType == "party"` for ALL difficulties (not just M+ keystone). Look up `GetInstanceInfo()` name in `EncounterByName` for dungeon-specific build, else fall back to general mythicplus.
 - [ ] Task 2.1d: Add `ACTIVE_PLAYER_SPECIALIZATION_CHANGED` handler: reset `lastPromptedKey`, notify with `contentType = "general_choice"` and nil encounterID.
 - [ ] Task 2.1e: Update `ENCOUNTER_START` handler to pass encounterID from event payload.
-- [ ] Task 2.1f: Extend `GetPromptKey()` to include optional encounterID: `"specID:contentType:encounterID"`.
+- [x] Task 2.1f: Extend `GetPromptKey()` to include optional encounterID: `"specID:contentType:encounterID"`.
 - [ ] Task 2.2a: Add `ATT_GENERAL_CHOICE` StaticPopup dialog in `PromptUI.lua` with 3 buttons: "Raid Build" (OnAccept), "Keep Current" (OnCancel), "M+ Build" (OnAlt). Timeout 30s. Uses `pendingGeneralChoice` table.
 - [ ] Task 2.2b: Add `addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)` function.
 - [ ] Task 2.2c: Extract `ApplyBuildSafe(talentCode, contentType)` helper from duplicated combat-check pattern in `PromptUI.lua`.
@@ -112,8 +112,8 @@ Task 2.3 → Task 2.4 (login trigger invokes new dispatch)
 - [ ] Task 3.2: Manually inspect generated `TalentData.lua` from test output for correct 4-table format.
 
 ## Completed This Iteration
-- Task 1.5b: Created `tests/test_lua_writer.py` with 14 tests covering all 4 Lua tables (TalentData.general, TalentData.encounters, EncounterInfo, EncounterByName), plus timestamp, header, spec comments, escaping, deduplication, encounter-only/general-only cases, multiple specs, and write_lua file I/O.
-- Task 1.6: Ran full test suite — all 41 tests pass. Phase 1 pipeline changes are complete.
+- Task 2.1a: Updated `NotifyContentDetected(contentType, encounterID)` to accept and pass through encounterID. Updated callback invocation to `callback(contentType, specID, encounterID)`. All existing call sites pass nil implicitly (Lua default).
+- Task 2.1f: Updated `GetPromptKey(specID, contentType, encounterID)` to produce `"specID:contentType:encounterID"` when encounterID is present, otherwise `"specID:contentType"` as before.
 
 ## Notes
 
