@@ -230,23 +230,52 @@ local ENCOUNTER_LOADOUT_KEYS = {
 function addon:EnsureLoadouts(specID)
     local specData = addon.TalentData and addon.TalentData[specID]
     if not specData or not specData.general then
+        if self:IsDebugMode() then
+            self:LogInfo("EnsureLoadouts: no talent data for specID " .. tostring(specID))
+        end
         return
+    end
+
+    if self:IsDebugMode() then
+        self:LogInfo("EnsureLoadouts: checking loadouts for specID " .. tostring(specID))
     end
 
     for contentType, loadoutName in pairs(LOADOUT_NAMES) do
         local buildData = specData.general[contentType]
-        if buildData and buildData.talentCode and buildData.talentCode ~= "" then
+        if not buildData or not buildData.talentCode or buildData.talentCode == "" then
+            if self:IsDebugMode() then
+                self:LogInfo("EnsureLoadouts: no talent data for " .. contentType .. ", skipping")
+            end
+        else
             local configID = self:FindOrCreateLoadout(loadoutName)
             if not configID then
                 if self:IsDebugMode() then
-                    self:LogWarn("EnsureLoadouts: could not find or create loadout '" .. loadoutName .. "'")
+                    self:LogInfo("EnsureLoadouts: '" .. loadoutName .. "' creation pending, will retry on TRAIT_CONFIG_LIST_UPDATED")
                 end
             else
-                local ok, err = self:UpdateLoadoutTalents(configID, buildData.talentCode)
-                if ok then
+                if self:IsDebugMode() then
+                    self:LogInfo("EnsureLoadouts: found '" .. loadoutName .. "' (configID: " .. tostring(configID) .. ")")
+                end
+
+                local matches, reason = self:LoadoutMatchesBuild(configID, buildData.talentCode)
+                if matches then
+                    if self:IsDebugMode() then
+                        self:LogInfo("EnsureLoadouts: '" .. loadoutName .. "' already up to date")
+                    end
                     self:SetLoadoutConfigID(specID, contentType, configID)
-                elseif self:IsDebugMode() then
-                    self:LogWarn("EnsureLoadouts: update failed for '" .. loadoutName .. "': " .. (err or "unknown"))
+                else
+                    if self:IsDebugMode() then
+                        self:LogInfo("EnsureLoadouts: '" .. loadoutName .. "' needs update (" .. (reason or "mismatch") .. "), importing...")
+                    end
+                    local ok, err = self:UpdateLoadoutTalents(configID, buildData.talentCode)
+                    if ok then
+                        if self:IsDebugMode() then
+                            self:LogInfo("EnsureLoadouts: '" .. loadoutName .. "' updated successfully")
+                        end
+                        self:SetLoadoutConfigID(specID, contentType, configID)
+                    else
+                        self:LogError("EnsureLoadouts: failed to update '" .. loadoutName .. "': " .. (err or "unknown"))
+                    end
                 end
             end
         end
