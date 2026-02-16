@@ -81,7 +81,7 @@ IN_PROGRESS
 - [x] Task 17: Update TRAIT_CONFIG_LIST_UPDATED handler to call `EnsureLoadouts(specID)` before firing content detection (i.e., ensure loadouts exist before the 1s-delayed general_choice check)
 - [x] Task 18: Update `HandleGeneralBuild()` — instead of `addon:ApplyTalentString(talentCode, contentType)`, look up stored configID for the content type and call `addon:SwitchToLoadout(configID)`. Fall back to direct apply if no configID.
 - [x] Task 19: Update `HandleEncounterBuild()` — call `addon:EnsureEncounterLoadout()` to create/update the "Current" loadout, then `SwitchToLoadout()`. Fall back to direct apply on failure.
-- [ ] Task 20: Handle ACTIVE_PLAYER_SPECIALIZATION_CHANGED — ensure loadouts are created for the new spec (ContentDetector already fires this, but Core needs to call `EnsureLoadouts` before handling the general_choice)
+- [x] Task 20: Handle ACTIVE_PLAYER_SPECIALIZATION_CHANGED — ensure loadouts are created for the new spec (ContentDetector already fires this, but Core needs to call `EnsureLoadouts` before handling the general_choice)
 
 ### Phase 5: PromptUI.lua — Route through loadout switching
 
@@ -93,7 +93,7 @@ IN_PROGRESS
 - [ ] Task 23: Final review — check all addon namespace function references are consistent across files, no broken cross-references from the rename or refactor
 
 ## Completed This Iteration
-- Task 19: Updated `HandleEncounterBuild()` in Core.lua to use loadout-based switching for encounter-specific builds. The auto-apply path now calls `addon:EnsureEncounterLoadout(specID, contentType, talentCode)` to create/update the "AGT Current Raid" or "AGT Current M+" loadout, then `addon:SwitchToLoadout(configID)` to switch to it. On success, calls `addon:OnTalentApplySuccess(contentType)`. Falls back to `addon:ApplyTalentStringDirect()` if loadout creation or switching fails. Passed `luac -p` syntax check.
+- Task 20: Moved `EnsureLoadouts(specID)` call into `OnContentDetected` for the `general_choice` content type. This ensures loadouts are created for the current spec both on login (via TRAIT_CONFIG_LIST_UPDATED → general_choice) and on spec change (via ACTIVE_PLAYER_SPECIALIZATION_CHANGED → general_choice). Removed the redundant explicit call in the login path since `OnContentDetected` now handles it. Passed `luac -p` syntax check.
 
 ## Notes
 
