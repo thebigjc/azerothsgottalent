@@ -1,10 +1,10 @@
 ## Interface: 120000
-## Title: AzerothsTopTalent
+## Title: Azeroth's Got Talent
 ## Notes: Automatically switch to top-ranked talent builds for M+ and Raid content
-## Author: AzerothsTopTalent
+## Author: AzerothsGotTalent
 ## Version: 1.0.0
-## SavedVariables: AzerothsTopTalentDB
-## SavedVariablesPerCharacter: AzerothsTopTalentCharDB
+## SavedVariables: AzerothsGotTalentDB
+## SavedVariablesPerCharacter: AzerothsGotTalentCharDB
 
 TalentData.lua
 ImportExport.lua
