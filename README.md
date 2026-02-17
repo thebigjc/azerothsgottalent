@@ -1,14 +1,16 @@
 # Azeroth's Got Talent
 
-A World of Warcraft addon that automatically suggests optimal talent builds based on top-performing players from WarcraftLogs rankings. The addon detects when you enter Mythic+ dungeons or raids and prompts you to switch to the most popular talent build for your spec.
+A World of Warcraft addon that automatically suggests optimal talent builds based on top-performing players from WarcraftLogs rankings. The addon detects when you enter Mythic+ dungeons or raids and prompts you to switch to the most popular talent build for your spec — with per-boss recommendations when available.
 
 ## Features
 
-- Automatically detects when you enter M+ dungeons or raids
-- Suggests talent builds analyzed from top ranked players (50 per encounter)
-- Non-intrusive prompt with options to switch, cancel, or suppress
-- Updates talent data from WarcraftLogs rankings
-- Supports all 39 class specializations
+- **Automatic content detection** — detects M+ dungeons, raid zones, encounter starts, ready checks, and spec changes
+- **Per-encounter talent builds** — recommends boss-specific talents when the data differs from the general raid build
+- **Managed loadouts** — creates and maintains "AGT Raid" and "AGT M+" loadouts per spec, updating them automatically when pipeline data changes
+- **General choice prompt** — on login or spec change, offers both raid and M+ builds so you can pick before entering content
+- **Non-intrusive prompts** — 30-second auto-dismiss with options to switch, cancel, or suppress future prompts
+- **Auto-apply mode** — optionally skip the prompt and apply builds automatically (with combat queueing)
+- **Debug logging** — built-in log viewer (`/agt log`) for troubleshooting
 
 ## Installation
 
@@ -22,8 +24,8 @@ A World of Warcraft addon that automatically suggests optimal talent builds base
 
 1. **Download the addon**
    ```bash
-   git clone https://github.com/yourusername/azerothtoptalent.git
-   cd azerothtoptalent
+   git clone https://github.com/thebigjc/azerothsgottalent.git
+   cd azerothsgottalent
    ```
 
 2. **Set up API credentials**
@@ -34,28 +36,24 @@ A World of Warcraft addon that automatically suggests optimal talent builds base
 
 3. **Install Python dependencies**
    ```bash
-   # Using uv (recommended)
    uv sync
-
-   # Or using pip
-   pip install -r requirements.txt
    ```
 
 4. **Download latest talent data**
    ```bash
-   python -m data_pipeline
+   uv run python -m data_pipeline
    ```
-   This will fetch the latest talent builds from WarcraftLogs and generate `AzerothsGotTalent/TalentData.lua`
+   This fetches the latest talent builds from WarcraftLogs and generates `AzerothsGotTalent/TalentData.lua`.
 
 5. **Install the addon**
-   - Copy the entire `AzerothsGotTalent` folder to your WoW addons directory:
-     - Windows: `C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\`
-     - macOS: `/Applications/World of Warcraft/_retail_/Interface/AddOns/`
-     - Linux: `~/Games/world-of-warcraft/drive_c/Program Files (x86)/World of Warcraft/_retail_/Interface/AddOns/`
+   Copy the `AzerothsGotTalent` folder to your WoW addons directory:
+   - Windows: `C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\`
+   - macOS: `/Applications/World of Warcraft/_retail_/Interface/AddOns/`
+   - Linux: `~/Games/world-of-warcraft/drive_c/Program Files (x86)/World of Warcraft/_retail_/Interface/AddOns/`
 
 6. **Enable in-game**
    - Launch World of Warcraft
-   - From character select, click "AddOns" button
+   - From character select, click "AddOns"
    - Ensure "AzerothsGotTalent" is checked
    - Enter world
 
@@ -65,54 +63,40 @@ A World of Warcraft addon that automatically suggests optimal talent builds base
 
 The addon works automatically once installed:
 
-1. Enter a Mythic+ dungeon or raid
-2. If your current talents differ from the top-ranked build, you'll see a prompt
-3. Choose an option:
-   - **Switch** - Apply the recommended talent build
-   - **Cancel** - Keep your current talents
-   - **Don't Ask Again** - Suppress future prompts for this spec/content
+1. **On login / spec change** — if your talents don't match either recommended build, you'll see a prompt offering both raid and M+ options
+2. **Enter a M+ dungeon or raid** — if your talents differ from the top-ranked build for that content, you'll see a switch prompt
+3. **On encounter start or ready check** — if a boss-specific build exists and differs from your current talents, you'll be prompted to switch
+4. Choose an option:
+   - **Switch** — apply the recommended talent build
+   - **Cancel** — keep your current talents for this session
+   - **Don't Ask Again** — suppress future prompts for this spec/content combination
 
 ### Slash Commands
 
-- `/agt` - Open settings panel
-- `/agt reset` - Clear all suppressed prompts
+- `/agt` — open settings panel
+- `/agt reset` — clear all suppressed prompts (re-enables dismissed build suggestions)
+- `/agt log` or `/agt errors` — open the copyable log viewer
+- `/agt clearlog` — clear all log entries
 
 ### Settings
 
-Access settings via `/agt` or Interface Options > AddOns > Azeroth's Got Talent:
+Access via `/agt` or Interface Options > AddOns > Azeroth's Got Talent:
 
-- **Enable Addon** - Turn the addon on/off
-- **Auto-Apply** - Automatically switch talents without prompting (not recommended)
+- **Enable Addon** — turn talent switching prompts on/off
+- **Auto-Apply Builds** — automatically apply talent builds without prompting
+- **Debug Mode** — print debug messages to chat and the log viewer
 
 ## Updating Talent Data
 
 To get the latest talent builds from WarcraftLogs:
 
 ```bash
-cd azerothtoptalent
-python -m data_pipeline
+uv run python -m data_pipeline
 ```
 
 Then copy the updated `AzerothsGotTalent` folder to your WoW addons directory.
 
 We recommend updating weekly after raid resets or major patches.
-
-## Packaging for Distribution
-
-To create a release package:
-
-```bash
-# Update talent data
-python -m data_pipeline
-
-# Create zip for distribution
-zip -r AzerothsGotTalent-v1.0.zip AzerothsGotTalent/ -x "*.pyc" -x "__pycache__"
-```
-
-The zip file can be:
-- Uploaded to CurseForge/WoWInterface
-- Shared directly with other players
-- Installed via WoW addon managers
 
 ## Development
 
@@ -120,38 +104,80 @@ The zip file can be:
 
 ```
 azerothtoptalent/
-   data_pipeline/          # Python scripts to fetch data from WarcraftLogs
-      __main__.py        # Entry point: python -m data_pipeline
-      api_client.py      # GraphQL client with rate limiting
-      auth.py            # OAuth2 authentication
-      ...                # Other pipeline modules
-   AzerothsGotTalent/     # WoW addon files
-      AzerothsGotTalent.toc  # Addon manifest
-      TalentData.lua     # Generated talent data
-      Core.lua           # Main addon logic
-      ...                # Other addon modules
-   .env.example           # Template for API credentials
-   requirements.txt       # Python dependencies
+├── data_pipeline/              # Python pipeline to fetch data from WarcraftLogs
+│   ├── __main__.py             # Entry point: python -m data_pipeline
+│   ├── auth.py                 # OAuth2 client credentials flow
+│   ├── api_client.py           # GraphQL client with rate limiting & backoff
+│   ├── config.py               # Pipeline configuration (zone IDs, defaults)
+│   ├── encounter_discovery.py  # Discovers raid/M+ encounters from zone IDs
+│   ├── partition_discovery.py  # Discovers M+ season / raid tier partitions
+│   ├── rankings_fetcher.py     # Fetches top players per spec/encounter
+│   ├── talent_extractor.py     # Fallback extraction of talent codes from reports
+│   ├── talent_aggregator.py    # Determines most popular build per spec
+│   ├── talent_converter.py     # Talent string conversion utilities
+│   ├── lua_writer.py           # Generates TalentData.lua
+│   ├── cache.py                # Local caching for API responses
+│   ├── models.py               # Data models
+│   ├── queries.py              # GraphQL query definitions
+│   └── specs.py                # WoW spec ID mappings
+├── AzerothsGotTalent/          # WoW addon (load order defined in .toc)
+│   ├── AzerothsGotTalent.toc   # Addon manifest
+│   ├── TalentData.lua          # Generated talent data (from pipeline)
+│   ├── ImportExport.lua        # Talent string serialization/deserialization
+│   ├── LoadoutManager.lua      # Loadout creation, comparison, switching
+│   ├── ContentDetector.lua     # Event-based content type detection
+│   ├── PromptUI.lua            # StaticPopup prompts for talent switching
+│   ├── Settings.lua            # SavedVariables, settings panel, logging
+│   └── Core.lua                # Main orchestration and event wiring
+├── discover_zones.py           # Utility to list available WarcraftLogs zones
+├── .env.example                # Template for API credentials
+└── requirements.txt            # Python dependencies
 ```
 
-### Running the Pipeline
+### How It Works
 
-The data pipeline fetches talent data from WarcraftLogs:
+#### Data Pipeline
 
-1. Authenticates using OAuth2 client credentials
-2. Discovers current raid and M+ zones
-3. For each spec, fetches top 50 ranked players per encounter (e.g., 8 raid bosses × 50 = 400 total players)
-4. Aggregates most popular talent builds
-5. Generates `TalentData.lua` with results
+1. Authenticates with WarcraftLogs via OAuth2 client credentials
+2. Discovers current raid and M+ encounters from configured zone IDs
+3. For each spec, fetches top players per encounter (default: 20 per encounter)
+4. Aggregates the most popular talent builds per spec and content type
+5. Generates `TalentData.lua` indexed by numeric specID
 
-Pipeline options can be configured in `data_pipeline/config.py` or via environment variables in `.env`:
-- `WCL_TOP_N_PLAYERS`: Number of top players to analyze **per encounter** (default: 50)
-  - With 8 raid encounters, this means 400 total players analyzed for raid builds
-  - With 8 M+ dungeons, this means 400 total players analyzed for M+ builds
-- `WCL_RAID_ZONE_ID`: WarcraftLogs zone ID for current raid (default: 44 - Manaforge Omega)
-- `WCL_MPLUS_ZONE_ID`: WarcraftLogs zone ID for M+ (default: 45 - Mythic+ Season 3)
+#### Addon Lifecycle
 
-To see all available zones and their IDs, run:
+```
+Login
+  └─ ADDON_LOADED → InitDB, InitSettings, wire content detector
+  └─ TRAIT_CONFIG_LIST_UPDATED (first) → talentsReady=true
+      └─ 1s delay → Clear lastApplied → EnsureLoadouts → general_choice prompt
+
+EnsureLoadouts (per spec, for raid + M+)
+  ├─ Find or create "AGT Raid" / "AGT M+" loadout
+  ├─ Compare loadout talents against pipeline data
+  └─ Update loadout if mismatched (via ImportLoadout)
+
+Content Detection
+  ├─ ZONE_CHANGED / PLAYER_ENTERING_WORLD → detect party/raid instance
+  ├─ CHALLENGE_MODE_START → M+ build
+  ├─ ENCOUNTER_START → boss-specific build (falls back to general raid)
+  ├─ READY_CHECK → scan boss frames for encounter detection
+  └─ ACTIVE_PLAYER_SPECIALIZATION_CHANGED → general choice prompt
+```
+
+### Pipeline Configuration
+
+Configure via environment variables in `.env` or `data_pipeline/config.py`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `WCL_CLIENT_ID` | (required) | WarcraftLogs API client ID |
+| `WCL_CLIENT_SECRET` | (required) | WarcraftLogs API client secret |
+| `WCL_RAID_ZONE_ID` | 44 | WarcraftLogs zone ID for the current raid |
+| `WCL_MPLUS_ZONE_ID` | 45 | WarcraftLogs zone ID for M+ |
+| `WCL_TOP_N_PLAYERS` | 20 | Number of top players to analyze per encounter |
+
+To discover available zone IDs:
 ```bash
 uv run python discover_zones.py
 ```
@@ -164,18 +190,15 @@ uv run python discover_zones.py
 - Verify the addon is enabled in the AddOns list at character select
 
 ### No talent suggestions appearing
-- Run `python -m data_pipeline` to update talent data
+- Run `uv run python -m data_pipeline` to update talent data
 - Check that `TalentData.lua` contains data for your spec
-- Ensure you're entering actual M+ dungeons or raids (not LFR/Normal dungeons)
+- Use `/agt log` to check for errors
+- Run `/agt reset` to clear any suppressed prompts
 
 ### API errors when updating data
 - Verify your WarcraftLogs API credentials in `.env`
 - Check your API rate limits at [warcraftlogs.com/api/clients](https://www.warcraftlogs.com/api/clients)
-- The pipeline includes automatic retries and rate limiting
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit pull requests or open issues for bugs and feature requests.
+- The pipeline includes automatic retries with exponential backoff and 1-second rate limiting
 
 ## License
 
@@ -184,4 +207,3 @@ This project is open source. The addon is compatible with World of Warcraft's ad
 ## Acknowledgments
 
 - Talent data sourced from [WarcraftLogs](https://www.warcraftlogs.com)
-- Inspired by similar addons like Talent Loadout Manager and Subcreation builds
