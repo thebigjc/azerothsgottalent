@@ -1169,6 +1169,11 @@ addon.TalentData = {
     },
     [252] = { -- DeathKnight Unholy
         general = {
+            mythicplus = {
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmhZMGDzyMzMTzmxYmZMAAAAAAAAMzgZAwywMz2MzYGzYgBGW0AAbD2wAmBgxMzwgZGgZA",
+                sampleSize = 160,
+                popularity = 6.88,
+            },
             raid = {
                 talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAwMjZMGDzyMzMTzmxYMjZAAAAAAAAYGmZAwyMzMz2MzYGDwmZBGAMbM0YBAzAAzMjZAMDmB",
                 sampleSize = 160,
@@ -1215,6 +1220,46 @@ addon.TalentData = {
                 talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAwMjZMGDz2MzMTzmxYMjZAAAAAAAAYGmZAwyMzMz2MzYGDwmZBGAMbM0YBAzAAzMjZAMDmB",
                 sampleSize = 20,
                 popularity = 25.0,
+            },
+            [12830] = { -- Eco-Dome Al'dani
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmhZMGDz2MzMTDjxMzYGAAAAAAAAzMYGAsMMzsNzMmxMGYghFNAw2gNMgZAYMzMMYmBYG",
+                sampleSize = 20,
+                popularity = 15.0,
+            },
+            [62287] = { -- Halls of Atonement
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmhZMGDzyMzMTzmxYmZMAAAAAAAAMzgZAwywMz2MzYGzYgBGW0AAbD2wAmBgxMzwgZGgZA",
+                sampleSize = 20,
+                popularity = 10.0,
+            },
+            [62649] = { -- Priory of the Sacred Flame
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmBjxYY2GzMTzmZGzMjZAAAAAAAAMzgZAwywMz2MzYGzYgBGW0AAbD2wAmBgxMzwgZGgZA",
+                sampleSize = 20,
+                popularity = 5.0,
+            },
+            [62660] = { -- Ara-Kara, City of Echoes
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmBjxYY2mZmZaYmxMzYGAAAAAAAAzMYGAsMMzsNzMmxMGYghFNAw2gNMgZAYMzMMYmBYG",
+                sampleSize = 20,
+                popularity = 10.0,
+            },
+            [62662] = { -- The Dawnbreaker
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmBjxYY2mZmZaYmxMzYGAAAAAAAAzMYGAsMMzsNzMmxMGYghFNAw2gNMgZAYMzMMYmBYG",
+                sampleSize = 20,
+                popularity = 10.0,
+            },
+            [62773] = { -- Operation: Floodgate
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmBjxYY2mZmZaYmxMzYGAAAAAAAAzMYGAsMMzsNzMmxMGYghFNAw2gNMgZAYMzMMYmBYG",
+                sampleSize = 20,
+                popularity = 15.0,
+            },
+            [112441] = { -- Tazavesh: Streets of Wonder
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmhZMGDz2MzMTDjxMzYGAAAAAAAAzMYGAsMMzsNzMmxMGYghFNAw2gNMgZAYMzMMYmBYG",
+                sampleSize = 20,
+                popularity = 15.0,
+            },
+            [112442] = { -- Tazavesh: So'leah's Gambit
+                talentCode = "CwPAAAAAAAAAAAAAAAAAAAAAAAYmhZMGDz2YmZaWMzYmZMAAAAAAAAMzgZAwywMz2MzYGzYgBGW0AAbD2wAmBgxMzwgZGgZA",
+                sampleSize = 20,
+                popularity = 10.0,
             },
         },
     },
@@ -3338,22 +3383,22 @@ addon.TalentData = {
     },
 }
 addon.EncounterInfo = {
-    [3122] = { name = "The Soul Hunters", type = "raid" },
-    [3129] = { name = "Plexus Sentinel", type = "raid" },
-    [3130] = { name = "Soulbinder Naazindhri", type = "raid" },
-    [3131] = { name = "Loom'ithar", type = "raid" },
-    [3132] = { name = "Forgeweaver Araz", type = "raid" },
-    [3133] = { name = "Fractillus", type = "raid" },
-    [3134] = { name = "Nexus-King Salhadaar", type = "raid" },
-    [3135] = { name = "Dimensius, the All-Devouring", type = "raid" },
-    [12830] = { name = "Eco-Dome Al'dani", type = "mythicplus" },
-    [62287] = { name = "Halls of Atonement", type = "mythicplus" },
-    [62649] = { name = "Priory of the Sacred Flame", type = "mythicplus" },
-    [62660] = { name = "Ara-Kara, City of Echoes", type = "mythicplus" },
-    [62662] = { name = "The Dawnbreaker", type = "mythicplus" },
-    [62773] = { name = "Operation: Floodgate", type = "mythicplus" },
-    [112441] = { name = "Tazavesh: Streets of Wonder", type = "mythicplus" },
-    [112442] = { name = "Tazavesh: So'leah's Gambit", type = "mythicplus" },
+    [3122] = { name = "The Soul Hunters", type = "The Soul Hunters" },
+    [3129] = { name = "Plexus Sentinel", type = "Plexus Sentinel" },
+    [3130] = { name = "Soulbinder Naazindhri", type = "Soulbinder Naazindhri" },
+    [3131] = { name = "Loom'ithar", type = "Loom'ithar" },
+    [3132] = { name = "Forgeweaver Araz", type = "Forgeweaver Araz" },
+    [3133] = { name = "Fractillus", type = "Fractillus" },
+    [3134] = { name = "Nexus-King Salhadaar", type = "Nexus-King Salhadaar" },
+    [3135] = { name = "Dimensius, the All-Devouring", type = "Dimensius, the All-Devouring" },
+    [12830] = { name = "Eco-Dome Al'dani", type = "Eco-Dome Al'dani" },
+    [62287] = { name = "Halls of Atonement", type = "Halls of Atonement" },
+    [62649] = { name = "Priory of the Sacred Flame", type = "Priory of the Sacred Flame" },
+    [62660] = { name = "Ara-Kara, City of Echoes", type = "Ara-Kara, City of Echoes" },
+    [62662] = { name = "The Dawnbreaker", type = "The Dawnbreaker" },
+    [62773] = { name = "Operation: Floodgate", type = "Operation: Floodgate" },
+    [112441] = { name = "Tazavesh: Streets of Wonder", type = "Tazavesh: Streets of Wonder" },
+    [112442] = { name = "Tazavesh: So'leah's Gambit", type = "Tazavesh: So'leah's Gambit" },
 }
 addon.EncounterByName = {
     ["Ara-Kara, City of Echoes"] = 62660,
@@ -3373,4 +3418,4 @@ addon.EncounterByName = {
     ["The Dawnbreaker"] = 62662,
     ["The Soul Hunters"] = 3122,
 }
-addon.TalentDataTimestamp = "2026-02-16T18:07:53"
+addon.TalentDataTimestamp = "2026-02-16T19:26:52"

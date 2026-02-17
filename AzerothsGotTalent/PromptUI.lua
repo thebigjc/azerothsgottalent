@@ -25,7 +25,7 @@ local function GetContentLabel(contentType)
 end
 
 StaticPopupDialogs[POPUP_NAME] = {
-    text = "Switch to %s talents for %s (%s)?",
+    text = "Switch to %s talents for %s?",
     button1 = "Switch",
     button2 = "Cancel",
     button3 = "Don't Ask Again",
@@ -54,6 +54,32 @@ StaticPopupDialogs[POPUP_NAME] = {
     preferredIndex = 3,
 }
 
+local function DismissGeneralChoice()
+    if not pendingGeneralChoice then
+        return
+    end
+    local pg = pendingGeneralChoice
+    -- Mark current targets as handled so the prompt does not reappear.
+    -- Store the current export so HasMatchingBuild can detect if the user
+    -- later changes their talents (and re-prompt accordingly).
+    local activeConfigID = C_ClassTalents.GetActiveConfigID()
+    local export = activeConfigID and C_Traits.GenerateImportString(activeConfigID)
+    if export == "" then export = nil end
+    if pg.raidCode then
+        addon:SetLastApplied(pg.specID, "raid", pg.raidCode)
+        if export then
+            addon:SetAppliedExport(pg.specID, "raid", pg.raidCode, export)
+        end
+    end
+    if pg.mplusCode then
+        addon:SetLastApplied(pg.specID, "mythicplus", pg.mplusCode)
+        if export then
+            addon:SetAppliedExport(pg.specID, "mythicplus", pg.mplusCode, export)
+        end
+    end
+    pendingGeneralChoice = nil
+end
+
 StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
     text = "Your %s talents don't match a recommended build.\nChoose a build:",
     button1 = "Raid Build",
@@ -67,7 +93,7 @@ StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
         end
     end,
     OnCancel = function()
-        pendingGeneralChoice = nil
+        DismissGeneralChoice()
     end,
     OnAlt = function()
         if pendingGeneralChoice then
@@ -78,7 +104,7 @@ StaticPopupDialogs[GENERAL_CHOICE_POPUP] = {
     end,
     timeout = AUTO_DISMISS_TIMEOUT,
     OnTimeout = function()
-        pendingGeneralChoice = nil
+        DismissGeneralChoice()
     end,
     whileDead = false,
     hideOnEscape = true,
@@ -90,8 +116,9 @@ function addon:ShowTalentPrompt(contentType, specID, talentCode, encounterName)
         StaticPopup_Hide(POPUP_NAME)
     end
 
-    local _, specName, _, _, _, className = GetSpecializationInfoByID(specID)
+    local _, specName, _, _, _, _, className = GetSpecializationInfoByID(specID)
     local contentLabel = encounterName or GetContentLabel(contentType)
+    local specLabel = (specName or "Unknown") .. " " .. (className or "Unknown")
 
     pendingSwitch = {
         contentType = contentType,
@@ -99,7 +126,7 @@ function addon:ShowTalentPrompt(contentType, specID, talentCode, encounterName)
         talentCode = talentCode,
     }
 
-    StaticPopup_Show(POPUP_NAME, contentLabel, specName or "Unknown", className or "Unknown")
+    StaticPopup_Show(POPUP_NAME, contentLabel, specLabel)
 end
 
 function addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)
@@ -107,7 +134,7 @@ function addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)
         StaticPopup_Hide(GENERAL_CHOICE_POPUP)
     end
 
-    local _, specName, _, _, _, className = GetSpecializationInfoByID(specID)
+    local _, specName, _, _, _, _, className = GetSpecializationInfoByID(specID)
     local label = (specName or "Unknown") .. " " .. (className or "Unknown")
 
     pendingGeneralChoice = {

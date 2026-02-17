@@ -2,6 +2,8 @@ local ADDON_NAME, addon = ...
 
 local PRINT_PREFIX = "|cff00ccff[AGT]|r "
 local talentsReady = false
+local initialCheckScheduled = false
+local ensureLoadoutsRunning = false
 
 local function DebugPrint(...)
     if addon:IsDebugMode() then
@@ -10,7 +12,7 @@ local function DebugPrint(...)
 end
 
 local function GetSpecLabel(specID)
-    local _, specName, _, _, _, className = GetSpecializationInfoByID(specID)
+    local _, specName, _, _, _, _, className = GetSpecializationInfoByID(specID)
     return (specName or "Unknown") .. " " .. (className or "Unknown")
 end
 
@@ -44,6 +46,12 @@ local function HandleGeneralBuild(specID, contentType)
 
     local talentCode = buildData.talentCode
 
+    -- Skip if we already applied this exact build (avoids broken body-bit comparison)
+    if addon:GetLastApplied(specID, contentType) == talentCode then
+        DebugPrint("Already applied the recommended %s build", contentType)
+        return
+    end
+
     if addon:HasMatchingBuild(talentCode) then
         DebugPrint("Already using the recommended %s build", contentType)
         return
@@ -74,7 +82,7 @@ local function HandleGeneralBuild(specID, contentType)
             -- Fall back to direct talent application
             local ok, err = addon:ApplyTalentStringDirect(talentCode, contentType)
             if not ok then
-                print(PRINT_PREFIX .. "Failed to apply build: " .. (err or "unknown error"))
+                addon:LogError("Failed to apply build: " .. (err or "unknown error"))
             end
         end
     else
@@ -142,7 +150,7 @@ local function HandleEncounterBuild(specID, encounterID)
             -- Fall back to direct talent application
             local ok, err = addon:ApplyTalentStringDirect(talentCode, contentType)
             if not ok then
-                print(PRINT_PREFIX .. "Failed to apply build: " .. (err or "unknown error"))
+                addon:LogError("Failed to apply build: " .. (err or "unknown error"))
             end
         end
     else
@@ -152,7 +160,9 @@ end
 
 local function HandleGeneralChoice(specID)
     if addon:IsSuppressed(specID, "general_choice") then
-        DebugPrint("Suppressed for %s / general_choice", GetSpecLabel(specID))
+        if addon:IsDebugMode() then
+            addon:LogInfo("HandleGeneralChoice: suppressed for " .. GetSpecLabel(specID))
+        end
         return
     end
 
@@ -163,21 +173,29 @@ local function HandleGeneralChoice(specID)
     local mplusCode = mplusBuild and mplusBuild.talentCode
 
     if not raidCode and not mplusCode then
-        DebugPrint("No general builds for specID %d", specID)
+        if addon:IsDebugMode() then
+            addon:LogInfo("HandleGeneralChoice: no builds for specID " .. tostring(specID))
+        end
         return
     end
 
     -- If current talents match either general build, no prompt needed
     if raidCode and addon:HasMatchingBuild(raidCode) then
-        DebugPrint("Already using the recommended raid build")
+        if addon:IsDebugMode() then
+            addon:LogInfo("HandleGeneralChoice: already using recommended raid build")
+        end
         return
     end
     if mplusCode and addon:HasMatchingBuild(mplusCode) then
-        DebugPrint("Already using the recommended M+ build")
+        if addon:IsDebugMode() then
+            addon:LogInfo("HandleGeneralChoice: already using recommended M+ build")
+        end
         return
     end
 
-    DebugPrint("Talents don't match any recommended build for %s", GetSpecLabel(specID))
+    if addon:IsDebugMode() then
+        addon:LogInfo("HandleGeneralChoice: talents don't match, showing prompt for " .. GetSpecLabel(specID))
+    end
     addon:ShowGeneralChoicePrompt(specID, raidCode, mplusCode)
 end
 
@@ -193,7 +211,8 @@ local function OnContentDetected(contentType, specID, encounterID)
     end
 
     if contentType == "general_choice" then
-        addon:EnsureLoadouts(specID)
+        -- EnsureLoadouts is handled by TRAIT_CONFIG_LIST_UPDATED
+        -- (config list may be stale here after spec change)
         HandleGeneralChoice(specID)
     elseif encounterID then
         HandleEncounterBuild(specID, encounterID)
@@ -208,20 +227,48 @@ function addon:OnTalentApplySuccess(contentType)
         local buildData = LookupGeneralBuild(specID, contentType)
         if buildData then
             self:SetLastApplied(specID, contentType, buildData.talentCode)
+            -- Capture the active config's export at the moment of apply.
+            -- This stored export is compared on future HasMatchingBuild
+            -- calls; since both use the same tree version, the comparison
+            -- is immune to tree changes between pipeline runs.
+            local activeConfigID = C_ClassTalents.GetActiveConfigID()
+            if activeConfigID then
+                local export = C_Traits.GenerateImportString(activeConfigID)
+                if export and export ~= "" then
+                    self:SetAppliedExport(specID, contentType, buildData.talentCode, export)
+                end
+            end
         end
     end
-    print(PRINT_PREFIX .. "Talent build applied successfully.")
+    addon:LogInfo("Talent build applied successfully.")
     DebugPrint("State returned to IDLE after successful apply")
 end
 
 function addon:OnTalentApplyFailed(contentType, reason)
-    print(PRINT_PREFIX .. "Failed to apply talents: " .. (reason or "unknown"))
+    addon:LogError("Failed to apply talents: " .. (reason or "unknown"))
     DebugPrint("State returned to IDLE after failed apply")
+end
+
+local function RunEnsureLoadouts(source)
+    if not talentsReady or ensureLoadoutsRunning then
+        return
+    end
+    local specID = GetSpecializationInfo(GetSpecialization() or 0)
+    if not specID then
+        return
+    end
+    if addon:IsDebugMode() then
+        addon:LogInfo("RunEnsureLoadouts triggered by " .. source)
+    end
+    ensureLoadoutsRunning = true
+    addon:EnsureLoadouts(specID)
+    ensureLoadoutsRunning = false
 end
 
 local coreFrame = CreateFrame("Frame")
 coreFrame:RegisterEvent("ADDON_LOADED")
 coreFrame:RegisterEvent("TRAIT_CONFIG_LIST_UPDATED")
+coreFrame:RegisterEvent("TRAIT_CONFIG_CREATED")
 
 coreFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
@@ -234,16 +281,44 @@ coreFrame:SetScript("OnEvent", function(self, event, ...)
             self:UnregisterEvent("ADDON_LOADED")
         end
     elseif event == "TRAIT_CONFIG_LIST_UPDATED" then
+        if addon:IsDebugMode() then
+            addon:LogInfo("Event: TRAIT_CONFIG_LIST_UPDATED (talentsReady=" .. tostring(talentsReady) .. ", initialCheckScheduled=" .. tostring(initialCheckScheduled) .. ")")
+        end
         if not talentsReady then
             talentsReady = true
             DebugPrint("Talent system ready")
+        end
+        if not initialCheckScheduled then
+            initialCheckScheduled = true
             -- Check talents on login after a short delay to ensure all data is loaded
             C_Timer.After(1, function()
                 local specID = GetSpecializationInfo(GetSpecialization() or 0)
                 if specID then
+                    -- Clear per-session lastApplied so login gets a fresh
+                    -- HasMatchingBuild check instead of relying on stale data
+                    -- from a previous session.
+                    if addon.charDB then
+                        addon.charDB.lastApplied = {}
+                    end
+                    addon:EnsureLoadouts(specID)
                     OnContentDetected("general_choice", specID, nil)
                 end
             end)
+        else
+            RunEnsureLoadouts("TRAIT_CONFIG_LIST_UPDATED")
         end
+    elseif event == "TRAIT_CONFIG_CREATED" then
+        local configInfo = ...
+        -- If this creation is from our ImportLoadout call, store the new
+        -- configID + talentCode.
+        addon:HandleImportCreation(configInfo)
+        -- Re-run EnsureLoadouts after a short delay so remaining loadouts
+        -- (e.g., Raid after M+) get a chance.  WoW doesn't allow a second
+        -- ImportLoadout until the first is fully settled (TRAIT_CONFIG_UPDATED
+        -- fires), so an immediate retry fails.  The stored talentCode check
+        -- prevents the just-imported loadout from being re-imported.
+        C_Timer.After(1, function()
+            RunEnsureLoadouts("TRAIT_CONFIG_CREATED (delayed)")
+        end)
     end
 end)

@@ -73,9 +73,17 @@ def _process_spec_content(
             len(players_with_talents), len(players), spec.class_name, spec.spec_name, content_type)
 
     general_result = aggregate_builds(spec, content_type, players_with_talents, client)
-    encounter_results = aggregate_per_encounter(
-        spec, content_type, players_with_talents, encounters, client,
-    )
+
+    encounter_results: list[EncounterBuildResult] = []
+    try:
+        encounter_results = aggregate_per_encounter(
+            spec, content_type, players_with_talents, encounters, client,
+        )
+    except Exception:
+        log.exception(
+            "Encounter aggregation failed for %s %s %s — general result preserved",
+            spec.class_name, spec.spec_name, content_type,
+        )
 
     return general_result, encounter_results
 
@@ -106,13 +114,31 @@ def run() -> None:
     config = PipelineConfig.from_env()
 
     # Cache handling
-    if args.fresh:
-        log.info("--fresh flag set, clearing cache")
+    if args.fresh and not args.class_name and not args.spec_name:
+        log.info("--fresh flag set, clearing entire cache")
         clear_cache()
 
     cached_results, cached_encounter_results, completed_keys = load_cache(config)
     all_results: list[SpecBuildResult] = list(cached_results)
     all_encounter_results: list[EncounterBuildResult] = list(cached_encounter_results)
+
+    # When --fresh is combined with spec filters, only evict the filtered specs
+    if args.fresh and (args.class_name or args.spec_name):
+        def _matches_filter(spec_id: int) -> bool:
+            for s in ALL_SPECS:
+                if s.spec_id == spec_id:
+                    return ((not args.class_name or s.class_name == args.class_name) and
+                            (not args.spec_name or s.spec_name == args.spec_name))
+            return False
+
+        evicted = {k for k in completed_keys if _matches_filter(k[0])}
+        if evicted:
+            all_results = [r for r in all_results if (r.spec_id, r.content_type) not in evicted]
+            all_encounter_results = [r for r in all_encounter_results if r.spec_id not in {k[0] for k in evicted}]
+            completed_keys -= evicted
+            log.info("--fresh flag set, evicted %d cached entries for filtered specs", len(evicted))
+            save_cache(config, all_results, all_encounter_results)
+
     if cached_results:
         log.info("Resumed with %d cached results, %d encounter results",
                 len(cached_results), len(cached_encounter_results))
